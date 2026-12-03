@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { ClinicData, flushClinic, resetClinic, markOnboarding, saveAccount, saveProfessional, saveTeam, setClinicOwner, setPlan, setViewAs, slugify, slugifyTopic, uid, useClinic } from '@/services/clinic';
 import { ProfessionPicker } from '@/components/ui/profession-picker';
 import { isSlugAvailable } from '@/services/remote';
+import { blockedAppointments } from '@/services/scheduling';
 import { Avatar } from '@/components/public/profile';
 import { AccountSettings, Availability, Modality, Professional, Service, TeamMember, TeamRole, TimeBlock } from '@/types';
 import { Block, FormError, PageTitle, PATIENT_LABELS } from './shell';
@@ -23,9 +24,12 @@ const RESERVED_SLUGS = new Set(['app','api','admin','login','logout','entrar','s
 function SaveButton({ dirty, onSave }: { dirty: boolean; onSave: () => string | void }) {
   const [state, setState] = useState<'idle' | 'saved'>('idle');
   const [error, setError] = useState('');
+  const save = () => { const err = onSave(); if (err) { setError(err); return; } setError(''); setState('saved'); setTimeout(() => setState('idle'), 1800); };
   return <span className="save-wrap">
-    <button className="primary small" disabled={!dirty && state !== 'saved'} onClick={() => { const err = onSave(); if (err) { setError(err); return; } setError(''); setState('saved'); setTimeout(() => setState('idle'), 1800); }}>{state === 'saved' ? <><Check size={14} /> Salvo</> : 'Salvar alterações'}</button>
+    <button className="primary small" disabled={!dirty && state !== 'saved'} onClick={save}>{state === 'saved' ? <><Check size={14} /> Salvo</> : 'Salvar alterações'}</button>
     {error && <small className="form-error inline">{error}</small>}
+    {/* No celular o botão do topo some da tela enquanto se edita: esta barra acompanha a rolagem. */}
+    {dirty && <span className="save-float"><span>Alterações não salvas</span><button className="primary small" onClick={save}>Salvar alterações</button></span>}
   </span>;
 }
 const saveWith = (update: Update, change: (d: ClinicData) => void) => () => { const result = update(d => { change(d); return {} as { error?: string }; }); return result.error; };
@@ -43,9 +47,19 @@ export function AvailabilityPage({ data, update }: { data: ClinicData; update: U
   const ordered = [1, 2, 3, 4, 5, 6, 0].map(i => value.windows.find(w => w.weekday === i)!);
   const upcoming = value.blocks.filter(b => b.date >= today()).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`));
   const invalid = upcoming.some(b => !b.allDay && b.start >= b.end) || ordered.some(w => w.enabled && w.start >= w.end);
+  // Bloqueio novo sobre atendimento já marcado: o atendimento não some sozinho, então avisa antes de salvar.
+  const save = () => {
+    const before = new Set(blockedAppointments(data.professional.availability.blocks, data.appointments, today()).map(a => a.id));
+    const hit = blockedAppointments(value.blocks, data.appointments, today()).filter(a => !before.has(a.id));
+    if (hit.length) {
+      const list = hit.slice(0, 6).map(a => `• ${formatShort(a.date)} às ${a.time}: ${a.kind === 'triage' ? 'triagem' : 'sessão'} de ${a.title}`).join('\n');
+      if (!confirm(`O bloqueio cai sobre ${hit.length} atendimento(s) já marcado(s):\n${list}${hit.length > 6 ? '\n…' : ''}\n\nEles continuam na agenda. Avise o paciente e cancele ou remarque cada um. Salvar o bloqueio mesmo assim?`)) return 'Bloqueio não salvo.';
+    }
+    return saveWith(update, d => { saveProfessional(d, { availability: value }); markOnboarding(d, 'availabilitySaved'); })();
+  };
   return <section className="page">
     <PageTitle eyebrow="Agenda" title="Disponibilidade" text="Os horários livres que aparecem no seu link para a triagem.">
-      <SaveButton dirty={dirty && !invalid} onSave={saveWith(update, d => { saveProfessional(d, { availability: value }); markOnboarding(d, 'availabilitySaved'); })} />
+      <SaveButton dirty={dirty && !invalid} onSave={save} />
     </PageTitle>
     {invalid && <FormError message="Há um horário com início depois do fim. Corrija antes de salvar." />}
     <div className="two-cols">

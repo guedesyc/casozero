@@ -242,15 +242,21 @@ export function submitRequest(data: ClinicData, input: NewRequest): Outcome<Tria
   return { value: request };
 }
 
+/** Horários sugeridos a outros pacientes, ainda sem resposta: contam como ocupados. */
+const heldSlots = (data: ClinicData, exceptId: string, minutes: number): Appointment[] => data.requests
+  .filter(r => r.id !== exceptId && r.status === 'proposed' && r.proposedDate && r.proposedTime)
+  .map(r => ({ id: `held-${r.id}`, kind: 'triage', date: r.proposedDate!, time: r.proposedTime!, minutes, status: 'scheduled', requestId: r.id, title: r.name }));
+
 export function confirmRequest(data: ClinicData, id: string, date: string, time: string): Outcome {
   const request = data.requests.find(r => r.id === id);
   if (!request) return { error: 'Solicitação não encontrada.' };
   const minutes = data.professional.availability.triageMinutes;
-  const conflict = findConflict(data.professional, data.appointments, date, time, minutes, a => a.requestId === id && a.kind === 'triage');
+  const conflict = findConflict(data.professional, [...data.appointments, ...heldSlots(data, id, minutes)], date, time, minutes, a => a.requestId === id && a.kind === 'triage');
   if (conflict) return { error: `${conflict} Escolha outro horário para a triagem.` };
   data.appointments = data.appointments.filter(a => !(a.requestId === id && a.kind === 'triage'));
   // Com chave PIX configurada, a vaga só é firmada depois do sinal.
-  request.status = data.account.pixKey ? 'awaiting_payment' : 'confirmed';
+  // Sinal já pago (triagem remarcada) não é cobrado de novo.
+  request.status = data.account.pixKey && !request.paidAt ? 'awaiting_payment' : 'confirmed';
   request.scheduledDate = date;
   request.scheduledTime = time;
   data.appointments.push({ id: uid(), kind: 'triage', date, time, minutes, status: 'scheduled', requestId: id, title: request.name });
@@ -262,7 +268,7 @@ export function proposeSlot(data: ClinicData, id: string, date: string, time: st
   const request = data.requests.find(r => r.id === id);
   if (!request) return { error: 'Solicitação não encontrada.' };
   const minutes = data.professional.availability.triageMinutes;
-  const conflict = findConflict(data.professional, data.appointments, date, time, minutes, a => a.requestId === id && a.kind === 'triage');
+  const conflict = findConflict(data.professional, [...data.appointments, ...heldSlots(data, id, minutes)], date, time, minutes, a => a.requestId === id && a.kind === 'triage');
   if (conflict) return { error: `${conflict} Escolha outro horário para sugerir.` };
   // O horário anterior sai da agenda; só entra de novo quando o paciente aceitar.
   data.appointments = data.appointments.filter(a => !(a.requestId === id && a.kind === 'triage'));

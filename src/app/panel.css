@@ -40,6 +40,14 @@
 .form-error button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .form-error.inline{display:block;padding:6px 8px;margin:6px 0 0;font-size:12px}
 .save-wrap{display:flex;flex-direction:column;align-items:flex-end}
+.save-float{display:none}
+@media(max-width:650px){
+  .page-title .title-actions{justify-content:flex-start}
+  .save-wrap{align-items:flex-start}
+  .save-float{display:flex;position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;align-items:center;justify-content:space-between;gap:10px;background:#111;color:#fff;border-radius:12px;padding:10px 10px 10px 14px;font-size:13px;box-shadow:0 10px 30px #0004}
+  .save-float .primary{background:#fff!important;color:#111!important;border-color:#fff!important}
+  .page{padding-bottom:110px!important}
+}
 .block-inline{background:#efe9f6;color:#5b3f86;border-radius:7px;padding:9px 12px;font-size:13px;margin:0 0 8px}
 .chip-block{background:#efe9f6;color:#5b3f86}
 .block-list,.service-editor{display:grid;gap:8px;margin-top:10px}

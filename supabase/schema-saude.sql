@@ -762,3 +762,97 @@ create policy triagem_delete_own on storage.objects for delete to authenticated
   using (bucket_id = 'triagem' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 select 'TRIAGEM_OK' as info;
+
+
+-- ---------------------------------------------------------------------
+-- 17. Ajustes da revisão de dezembro/2026:
+--     a) Horário sugerido a um paciente (status 'proposed') fica ocupado na
+--        página pública até ele responder.
+--     b) Remarcar uma triagem com sinal já pago não pede o PIX de novo.
+--     c) O paciente consegue aceitar o horário sugerido mesmo que esteja
+--        dentro da antecedência mínima do link (foi a profissional quem sugeriu).
+-- ---------------------------------------------------------------------
+create or replace function public.get_busy_slots(p_slug text, p_from date, p_to date)
+returns table (date date, "time" time, minutes smallint)
+language sql stable security definer set search_path = '' as $$
+  with pro as (select id, (availability ->> 'triageMinutes')::smallint as triage from public.professionals where slug = lower(p_slug))
+  select a.date, a.time, a.minutes from public.appointments a, pro
+   where a.professional_id = pro.id and a.status <> 'canceled'
+     and a.date between p_from and least(p_to, p_from + 62)
+  union all
+  select r.requested_date, r.requested_time, pro.triage from public.triage_requests r, pro
+   where r.professional_id = pro.id and r.status = 'pending'
+     and r.requested_date between p_from and least(p_to, p_from + 62)
+  union all
+  select r.proposed_date, r.proposed_time, pro.triage from public.triage_requests r, pro
+   where r.professional_id = pro.id and r.status = 'proposed' and r.proposed_date is not null and r.proposed_time is not null
+     and r.proposed_date between p_from and least(p_to, p_from + 62);
+$$;
+
+create or replace function public.respond_proposal(p_token text, p_date date default null, p_time time default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  r public.triage_requests%rowtype;
+  pro public.professionals%rowtype;
+  win jsonb;
+  triage int;
+  local_now timestamp := now() at time zone 'America/Sao_Paulo';
+  d date; t time; slot_start timestamp; slot_end timestamp;
+  new_status text;
+begin
+  select * into r from public.triage_requests
+   where track_token = p_token and char_length(p_token) between 40 and 80 for update;
+  if not found or r.status <> 'proposed' then raise exception 'SEM_PROPOSTA' using errcode = 'P0001'; end if;
+  select * into pro from public.professionals where id = r.professional_id;
+  perform pg_advisory_xact_lock(hashtext(pro.id::text));
+
+  d := coalesce(p_date, r.proposed_date);
+  t := coalesce(p_time, r.proposed_time);
+  triage := coalesce((pro.availability ->> 'triageMinutes')::int, 30);
+  slot_start := d + t;
+  slot_end := slot_start + triage * interval '1 minute';
+
+  -- Aceitar o horário que a profissional sugeriu: basta ainda estar no futuro.
+  -- Escolher outro dia pelo link segue as regras do link (antecedência e horizonte).
+  if slot_start <= local_now
+     or (p_date is not null and (slot_start < local_now + coalesce((pro.availability ->> 'minNoticeHours')::int, 12) * interval '1 hour'
+         or d > local_now::date + coalesce((pro.availability ->> 'horizonDays')::int, 30))) then
+    raise exception 'HORARIO_INDISPONIVEL' using errcode = 'P0001';
+  end if;
+  select w into win from jsonb_array_elements(pro.availability -> 'windows') w
+   where (w ->> 'weekday')::int = extract(dow from d)::int and (w ->> 'enabled')::boolean;
+  if win is null or t < (win ->> 'start')::time or (t + triage * interval '1 minute') > (win ->> 'end')::time
+     or (extract(epoch from (t - (win ->> 'start')::time)) / 60)::int % triage <> 0 then
+    raise exception 'HORARIO_INDISPONIVEL' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from jsonb_array_elements(coalesce(pro.availability -> 'blocks', '[]')) b
+             where (b ->> 'date')::date = d
+               and ((b ->> 'allDay')::boolean or ((b ->> 'start')::time < (t + triage * interval '1 minute') and t < (b ->> 'end')::time))) then
+    raise exception 'HORARIO_INDISPONIVEL' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.appointments a where a.professional_id = pro.id and a.status <> 'canceled'
+               and a.starts_at < slot_end and slot_start < a.ends_at)
+     or exists (select 1 from public.triage_requests o where o.professional_id = pro.id and o.status = 'pending'
+               and o.id <> r.id and o.requested_date = d
+               and o.requested_time < (t + triage * interval '1 minute') and t < (o.requested_time + triage * interval '1 minute'))
+     or exists (select 1 from public.triage_requests o where o.professional_id = pro.id and o.status = 'proposed'
+               and o.id <> r.id and o.proposed_date = d
+               and o.proposed_time < (t + triage * interval '1 minute') and t < (o.proposed_time + triage * interval '1 minute')) then
+    raise exception 'HORARIO_OCUPADO' using errcode = 'P0001';
+  end if;
+
+  -- Com chave PIX, a vaga só fica firmada depois do sinal (sinal já pago não é cobrado de novo).
+  new_status := case when r.paid_at is null and coalesce(pro.settings -> 'account' ->> 'pixKey', '') <> '' then 'awaiting_payment' else 'confirmed' end;
+  update public.triage_requests
+     set scheduled_date = d, scheduled_time = t, proposed_date = null, proposed_time = null, proposal_note = null, status = new_status
+   where id = r.id;
+  insert into public.appointments (professional_id, kind, date, time, minutes, status, request_id, title)
+  values (pro.id, 'triage', d, t, triage, 'scheduled', r.id, r.name);
+  return jsonb_build_object('status', new_status, 'date', d, 'time', to_char(t, 'HH24:MI'));
+end $$;
+
+revoke all on function public.get_busy_slots(text, date, date), public.respond_proposal(text, date, time) from public, anon, authenticated;
+grant execute on function public.get_busy_slots(text, date, date) to anon, authenticated;
+grant execute on function public.respond_proposal(text, date, time) to anon, authenticated;
+
+select 'REVISAO_OK' as info;

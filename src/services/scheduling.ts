@@ -19,6 +19,8 @@ export function freeSlots(professional: Professional, appointments: Appointment[
   const busy = [
     ...appointments.filter(a => a.date === date && a.status !== 'canceled').map(a => ({ start: toMinutes(a.time), minutes: a.minutes })),
     ...requests.filter(r => r.status === 'pending' && r.requestedDate === date).map(r => ({ start: toMinutes(r.requestedTime), minutes: length })),
+    // Horário sugerido a outro paciente fica guardado até ele responder.
+    ...requests.filter(r => r.status === 'proposed' && r.proposedDate === date && r.proposedTime).map(r => ({ start: toMinutes(r.proposedTime!), minutes: length })),
     ...availability.blocks.filter(b => b.date === date).map(blockRange),
   ];
   const earliest = now.getTime() + availability.minNoticeHours * 3_600_000;
@@ -54,6 +56,15 @@ export function findConflict(professional: Professional, appointments: Appointme
   if (!checkBlocks) return;
   const block = professional.availability.blocks.find(b => b.date === date && (() => { const r = blockRange(b); return overlaps(start, minutes, r.start, r.minutes); })());
   if (block) return `${formatDayMonth(date)} ${block.allDay ? 'está bloqueado o dia todo' : `está bloqueado das ${block.start} às ${block.end}`}${block.reason ? ` (${block.reason})` : ''}.`;
+}
+
+/** Atendimentos marcados (de hoje em diante) que caem dentro de algum bloqueio. */
+export function blockedAppointments(blocks: TimeBlock[], appointments: Appointment[], from: string): Appointment[] {
+  return appointments.filter(a => a.status === 'scheduled' && a.date >= from && blocks.some(b => {
+    if (b.date !== a.date) return false;
+    const r = blockRange(b);
+    return overlaps(toMinutes(a.time), a.minutes, r.start, r.minutes);
+  }));
 }
 
 /** Datas de uma recorrência a partir de `from` até `until` (inclusive). */

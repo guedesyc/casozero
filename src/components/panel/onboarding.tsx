@@ -16,7 +16,8 @@ export const ONBOARDING_STEPS = [
   {
     id: 'disponibilidade', title: 'Defina seus horários', href: '/app/disponibilidade', action: 'Abrir disponibilidade',
     text: 'Escolha os dias e horários em que você atende. Só esses horários aparecem para o paciente pedir triagem.',
-    isDone: (d: ClinicData) => Boolean(d.onboarding?.availabilitySaved),
+    // Contas que já recebiam pedidos antes do passo a passo existir contam como feito.
+    isDone: (d: ClinicData) => Boolean(d.onboarding?.availabilitySaved) || d.requests.length > 0 || d.patients.length > 0,
   },
   {
     id: 'perfil', title: 'Preencha seu perfil', href: '/app/perfil', action: 'Abrir perfil',
