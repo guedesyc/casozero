@@ -345,3 +345,10 @@
 
 /* Ao abrir um passo do guia, o título não fica escondido atrás da barra do celular */
 .page-title{scroll-margin-top:72px}
+
+/* Botões Sol e Lua: no menu do painel e fixos no canto da página pública. */
+.theme-toggle{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--paper)}
+.theme-toggle button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.theme-toggle button.is-on{background:var(--ink);color:var(--paper)}
+.panel-theme{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:8px 6px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.theme-float{position:fixed;top:12px;right:12px;z-index:40;box-shadow:0 6px 20px #0002}

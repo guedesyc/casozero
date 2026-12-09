@@ -10,6 +10,7 @@ import { ClinicData, flushClinic, markWelcomeSeen, resetClinic, setClinicOwner, 
 import { Avatar } from '@/components/public/profile';
 import { AppointmentStatus, PatientStatus, RequestStatus } from '@/types';
 import { BrandLockup } from '@/components/ui/brand';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { OnboardingChecklist, OnboardingIntro } from './onboarding';
 
 const NAV: { group: string; items: { label: string; href: string; icon: typeof Inbox }[] }[] = [
@@ -100,6 +101,7 @@ export function PanelShell({ children }: { children: (data: ClinicData, update: 
       <nav>{nav.map(section => <div key={section.group} className="panel-nav-group"><p>{section.group}</p>{section.items.map(({ label, href, icon: Icon }) =>
         <Link key={href} href={href} className={isActive(href) ? 'active' : ''}><Icon size={17} /><span>{label}</span>{href === '/app/solicitacoes' && pending > 0 && <b className="nav-count">{pending}</b>}</Link>)}</div>)}</nav>
       {!secretary && <a href={`/${pro.slug}`} target="_blank" rel="noreferrer" className="panel-public"><ExternalLink size={15} /> Ver minha página</a>}
+      <div className="panel-theme"><span>Tema</span><ThemeToggle /></div>
     </aside>
     <main className="panel-main">
       {auth === 'demo' && <div className="demo-banner">Modo demonstração: os dados ficam salvos apenas neste navegador. <button onClick={() => { if (confirm('Apagar tudo o que foi feito e voltar aos dados de exemplo?')) resetClinic(); }}>Restaurar exemplo</button></div>}

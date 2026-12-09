@@ -1,4 +1,5 @@
 'use client';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarCheck, Clock3, MapPin, Monitor } from 'lucide-react';
@@ -29,6 +30,7 @@ function Modality({ professional }: { professional: Professional }) {
 export function ProHeader({ professional, compact = false }: { professional: Professional; compact?: boolean }) {
   const profession = PROFESSIONS[professional.profession];
   return <header className={`pro-header ${compact ? 'compact' : ''}`}>
+    <ThemeToggle floating />
     <Avatar professional={professional} size={compact ? 48 : 112} />
     <div><strong>{professional.name}</strong><span>{profession.title}{professional.specialties.length ? ` · ${professional.specialties.join(', ')}` : ''}</span>
       <small>{professional.councilNumber && <>{professional.councilNumber} · </>}<Modality professional={professional} /></small></div>

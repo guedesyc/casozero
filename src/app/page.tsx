@@ -4,7 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/brand';
 import { HomeAreas } from '@/components/home/areas';
 import { BotAvatar } from '@/components/ui/bot-avatar';
-import { ThemeToggle } from '@/components/home/theme-toggle';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 const sans = Inter({ subsets: ['latin'], variable: '--hz-sans', display: 'swap' });
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap' });
