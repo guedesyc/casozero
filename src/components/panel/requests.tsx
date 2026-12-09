@@ -101,7 +101,7 @@ ${link}` : ''}`,
         <Block title="O que procura tratar"><p className="quote">{request.concern}</p></Block>
         {request.expectation && <Block title="O que imagina do acompanhamento"><p className="quote">{request.expectation}</p></Block>}
         <Block title="Contato"><dl className="facts"><div><dt>Telefone</dt><dd>{request.phone}</dd></div>{request.email && <div><dt>E-mail</dt><dd>{request.email}</dd></div>}{request.guardianName && <div><dt>Responsável</dt><dd>{request.guardianName}</dd></div>}</dl></Block>
-        {request.declineReason && <Block title="Motivo da recusa"><p>{request.declineReason}</p></Block>}
+        {request.declineReason && <Block title="Motivo da recusa ou cancelamento"><p>{request.declineReason}</p></Block>}
         {request.outcomeNote && <Block title="Resultado da triagem"><p>{request.outcomeNote}</p></Block>}
       </div>
       <aside className="stack">
@@ -119,6 +119,7 @@ ${link}` : ''}`,
             </div>
             <button className="secondary full" onClick={() => sendSuggestion(request, { date: request.proposedDate!, time: request.proposedTime! })} disabled={sendingWhatsapp}><MessageCircle size={16} /> {sendingWhatsapp ? 'Preparando…' : 'Reenviar sugestão pelo WhatsApp'}</button>
             <button className="secondary full" onClick={() => { setError(''); setMode('reschedule'); }}><CalendarClock size={16} /> Sugerir outro horário</button>
+            <button className="ghost-danger full" onClick={() => setMode('decline')}>Cancelar pedido</button>
           </div>}
           {(request.status === 'awaiting_payment' || request.status === 'confirmed') && <div className="stack-buttons">
             {request.status === 'awaiting_payment' && <div className="payment-box">
@@ -140,6 +141,7 @@ ${link}` : ''}`,
             <button className="secondary full" onClick={() => sendWhatsapp(request)} disabled={sendingWhatsapp}><MessageCircle size={16} /> {sendingWhatsapp ? 'Preparando…' : 'Avisar pelo WhatsApp'}</button>
             {triageHappened ? <button className="primary full" onClick={() => setMode('outcome')}><ClipboardCheck size={16} /> Registrar resultado da triagem</button>
               : <><button className="secondary full" onClick={() => { setError(''); setMode('reschedule'); }}><CalendarClock size={16} /> Remarcar</button><button className="primary full" onClick={() => setMode('outcome')}><ClipboardCheck size={16} /> Registrar resultado</button></>}
+            <button className="ghost-danger full" onClick={() => setMode('decline')}>{triageHappened ? 'Paciente não veio: cancelar triagem' : 'Cancelar triagem'}</button>
           </div>}
           <FormError message={mode === 'none' ? error : ''} />
           {patient && <Link className="secondary full" href={`/app/pacientes/detalhe/?id=${patient.id}`}>Abrir paciente</Link>}
@@ -153,9 +155,10 @@ ${link}` : ''}`,
       <button className="primary full" disabled={!slot} onClick={async () => { const picked = slot!; const r = update(d => proposeSlot(d, request.id, picked.date, picked.time)); setError(r.error ?? ''); if (!r.error) { setMode('none'); await flushClinic(); await sendSuggestion(request, picked); } }}>Sugerir {slot && `${formatDayMonth(slot.date)}, ${slot.time}`} pelo WhatsApp</button>
       <FormError message={error} />
     </Dialog>}
-    {mode === 'decline' && <Dialog title="Recusar pedido" close={() => setMode('none')}>
+    {mode === 'decline' && <Dialog title={request.status === 'pending' ? 'Recusar pedido' : 'Cancelar triagem'} close={() => setMode('none')}>
+      {request.status !== 'pending' && <p className="muted">O horário sai da agenda e fica livre de novo. A triagem não entra no Financeiro.{request.paidAt ? ' O sinal já foi pago: combine a devolução direto com o paciente.' : ''}</p>}
       <label className="field"><span>Motivo ou encaminhamento <small>Fica só no seu registro</small></span><textarea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex.: fora da minha área; encaminhado para…" /></label>
-      <button className="primary full" onClick={() => { update(d => declineRequest(d, request.id, reason)); setMode('none'); }}>Recusar</button>
+      <button className="primary full" onClick={() => { update(d => declineRequest(d, request.id, reason)); setMode('none'); }}>{request.status === 'pending' ? 'Recusar' : 'Cancelar triagem'}</button>
     </Dialog>}
     {mode === 'outcome' && <OutcomeDialog request={request} update={update} close={() => setMode('none')} />}
   </section>;

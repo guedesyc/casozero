@@ -31,7 +31,7 @@ export function AppointmentRow({ appointment, data, update, showDate = false, ow
     {pending ? <Badge tone="warn">Registrar</Badge> : <Badge tone={appointment.status}>{APPOINTMENT_LABELS[appointment.status]}</Badge>}
     <div className="appt-actions">
       {!secretary && appointment.kind === 'session' && appointment.status !== 'canceled' && appointment.status !== 'missed' && <button className="secondary small" onClick={openNote} disabled={!isPast(appointment.date, appointment.time) && appointment.status === 'scheduled'} title="Abrir a caderneta desta sessão"><NotebookPen size={14} /> Caderneta</button>}
-      {appointment.kind === 'session' && appointment.status === 'scheduled' && <select aria-label="Situação" value="" onChange={e => update(d => setAppointmentStatus(d, appointment.id, e.target.value as Appointment['status']))}><option value="" disabled>Marcar…</option><option value="done">Realizada</option><option value="missed">Falta</option><option value="canceled">Cancelada</option></select>}
+      {appointment.kind === 'session' && appointment.status === 'scheduled' && <select aria-label="Situação" value="" onChange={e => update(d => setAppointmentStatus(d, appointment.id, e.target.value as Appointment['status']))}><option value="" disabled>Marcar…</option>{isPast(appointment.date, appointment.time) && <><option value="done">Realizada</option><option value="missed">Falta</option></>}<option value="canceled">Cancelada</option></select>}
     </div>
   </div>;
 }
