@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/brand';
 import { HomeAreas } from '@/components/home/areas';
 import { BotAvatar } from '@/components/ui/bot-avatar';
+import { ThemeToggle } from '@/components/home/theme-toggle';
 
 const sans = Inter({ subsets: ['latin'], variable: '--hz-sans', display: 'swap' });
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap' });
@@ -24,10 +25,12 @@ const Photo = ({ name, alt, className }: { name: string; alt: string; className?
 
 export default function Home() {
   return <main className={`hz ${sans.variable} ${serif.variable} ${mono.variable}`}>
+    {/* Fica fixo na tela e acompanha a rolagem; some quando há texto embaixo dele. */}
+    <BotAvatar className="hz-avatar" avoidText />
     <nav className="hz-nav"><div className="hz-wrap hz-nav-in">
       <Link href="/" className="brand-lockup hz-logo" aria-label="CasoZero"><BrandLockup /></Link>
       <div className="hz-links"><a href="#areas">Sua área</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
-      <div className="hz-nav-actions"><Link href="/login" className="hz-login">Entrar</Link><Link href={SIGNUP} className="hz-btn hz-btn-sm">Criar conta grátis</Link></div>
+      <div className="hz-nav-actions"><ThemeToggle /><Link href="/login" className="hz-login">Entrar</Link><Link href={SIGNUP} className="hz-btn hz-btn-sm">Criar conta grátis</Link></div>
     </div></nav>
 
     <section className="hz-hero"><div className="hz-wrap hz-hero-in">
@@ -38,7 +41,6 @@ export default function Home() {
         <div className="hz-hero-actions"><Link href={SIGNUP} className="hz-btn">Criar conta grátis <ArrowRight size={16} /></Link><span>Grátis para até 5 pacientes</span></div>
       </div>
       <div className="hz-hero-visual">
-        <BotAvatar className="hz-avatar" />
         <Photo name="foto-hero" alt="Nutricionista atendendo um paciente no consultório" className="hz-hero-photo" />
         <div className="hz-float hz-float-hero" aria-hidden="true">
           <p className="hz-mono">Novo pedido</p>

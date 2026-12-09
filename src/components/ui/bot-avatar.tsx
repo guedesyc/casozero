@@ -23,7 +23,7 @@ const HAPPY_TARGETS = 'a[href*="cadastro"], .hz-btn';
  * Monta o avatar só no navegador, em vidro: os olhos seguem o mouse (ou o dedo) e ele
  * fica feliz quando a pessoa passa por um botão de cadastro. Se algo falhar, some sem erro.
  */
-export function BotAvatar({ className, color = '#40594a' }: { className?: string; color?: string }) {
+export function BotAvatar({ className, color = '#40594a', avoidText = false }: { className?: string; color?: string; avoidText?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -41,5 +41,34 @@ export function BotAvatar({ className, color = '#40594a' }: { className?: string
     }).catch(() => undefined);
     return () => { alive = false; cleanup?.(); };
   }, [color]);
+  // Fixo na tela: some enquanto houver texto, botão ou campo embaixo dele, para não atrapalhar a leitura.
+  useEffect(() => {
+    const el = ref.current;
+    if (!avoidText || !el) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect();
+      let covered = false;
+      for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.15, 0.5, 0.85]) {
+        if (covered) break;
+        const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+        if (hit && !el.contains(hit) && readable(hit)) covered = true;
+      }
+      el.classList.toggle('is-hidden', covered);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(check); };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const timer = window.setInterval(schedule, 800); // conteúdo que muda sem rolar (abas, perguntas abertas)
+    return () => { cancelAnimationFrame(frame); window.clearInterval(timer); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
+  }, [avoidText]);
   return <div ref={ref} className={className} aria-hidden="true" />;
+}
+
+/** Há texto para ler (ou algo para clicar) neste ponto? */
+function readable(node: Element) {
+  if (node.closest('a, button, input, textarea, select, label, summary, h1, h2, h3, h4, p, li, dt, dd, blockquote, figcaption, td, th')) return true;
+  return Array.from(node.childNodes).some(n => n.nodeType === Node.TEXT_NODE && Boolean(n.textContent?.trim()));
 }

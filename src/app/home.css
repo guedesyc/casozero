@@ -159,6 +159,23 @@
 }
 @media (prefers-reduced-motion:reduce){.hz-area-photo{animation:none}.hz-btn{transition:none}}
 
-/* Avatar da caderneta (open-bot-avatar) no fundo bege, ao lado da foto do topo. */
-.hz-avatar{position:absolute;left:-96px;top:-36px;width:120px;height:120px;z-index:3;pointer-events:none}
-@media(max-width:900px){.hz-avatar{width:84px;height:84px;left:auto;right:-6px;top:-74px}}
+/* Avatar da caderneta (open-bot-avatar): fixo na tela, acompanha a rolagem.
+   Em telas largas fica na margem vazia à direita; nas menores, no canto de baixo,
+   e some (classe is-hidden) quando há texto ou botão embaixo dele. */
+.hz-avatar{position:fixed;right:max(16px,calc((100vw - 1160px) / 2 - 150px));bottom:24px;width:112px;height:112px;z-index:30;pointer-events:none;transition:opacity .25s,transform .25s}
+.hz-avatar.is-hidden{opacity:0;transform:translateY(12px) scale(.9)}
+@media(max-width:900px){.hz-avatar{width:72px;height:72px;right:10px;bottom:12px}}
+
+/* ---- Tema escuro (botões Sol e Lua no topo) ---- */
+.hz{transition:background-color .25s,color .25s}
+.hz-theme{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.hz-theme button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.hz-theme button.is-on{background:var(--ink);color:var(--paper)}
+.hz[data-theme="dark"]{--ink:#f1ede5;--muted:#a8a197;--line:#33302b;--paper:#151412;--soft:#1f1d1a;--card:#1d1b18;--green:#2f5a45;color-scheme:dark}
+.hz[data-theme="dark"] .hz-nav{background:rgba(21,20,18,.9)}
+.hz[data-theme="dark"] .hz-float,.hz[data-theme="dark"] .hz-card{box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.hz[data-theme="dark"] .hz-num{color:rgba(241,237,229,.06)}
+.hz[data-theme="dark"] .hz-bubble{background:#23392c;color:var(--ink)}
+.hz[data-theme="dark"] .hz-area-tabs button.is-on span{color:#b9cbbf}
+.hz[data-theme="dark"] img{filter:brightness(.92)}
+@media(max-width:700px){.hz-theme button{width:28px;height:28px}}
