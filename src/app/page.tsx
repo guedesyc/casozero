@@ -38,7 +38,7 @@ export default function Home() {
         <div className="hz-hero-actions"><Link href={SIGNUP} className="hz-btn">Criar conta grátis <ArrowRight size={16} /></Link><span>Grátis para até 5 pacientes</span></div>
       </div>
       <div className="hz-hero-visual">
-        <BotAvatar className="hz-avatar" color="#1f3a2e" eyeColor="#f2eee6" />
+        <BotAvatar className="hz-avatar" />
         <Photo name="foto-hero" alt="Nutricionista atendendo um paciente no consultório" className="hz-hero-photo" />
         <div className="hz-float hz-float-hero" aria-hidden="true">
           <p className="hz-mono">Novo pedido</p>
