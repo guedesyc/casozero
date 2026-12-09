@@ -1,120 +1,175 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeDollarSign, BellRing, CalendarCheck, Check, FileLock2, Link2, MessageCircle, NotebookPen, QrCode, Repeat, ShieldCheck } from 'lucide-react';
+import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
+import { ArrowRight, Check } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/brand';
-import { PLANS, priceLabel } from '@/config/plans';
-import { PROFESSION_LIST } from '@/config/professions';
+import { HomeAreas } from '@/components/home/areas';
 
-const STEPS = [
-  { image: 'pagina-publica', phone: 'pedido', eyebrow: '1. Seu link', title: 'O paciente marca a triagem sozinho', text: 'Você ganha uma página com foto, serviços e o que atende. O paciente conta o que procura tratar, deixa nome e telefone e escolhe um horário livre da sua agenda. Nada de troca de mensagens para achar horário.' },
-  { image: 'painel', eyebrow: '2. Você confirma', title: 'Confirme, sugira outro horário ou recuse', text: 'O pedido chega no painel e no seu e-mail. Um clique confirma e abre o WhatsApp com a mensagem pronta, com o link de acompanhamento e, se quiser, a chave PIX do sinal.' },
-  { image: 'caderneta', eyebrow: '3. Cada sessão registrada', title: 'Caderneta e evolução do paciente', text: 'Depois da triagem, defina o horário fixo e as sessões entram sozinhas na agenda. Cada uma ganha uma página na caderneta, e a evolução vira uma linha do tempo que você baixa em PDF.' },
-  { image: 'financeiro', eyebrow: '4. Quanto entra no mês', title: 'Financeiro por paciente', text: 'Defina o valor da sessão de cada paciente e veja o recebido, o que ainda vai entrar e as faltas do mês, sem planilha.' },
-];
+const sans = Inter({ subsets: ['latin'], variable: '--hz-sans', display: 'swap' });
+const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--hz-mono', display: 'swap' });
 
-const FEATURES = [
-  { icon: Link2, title: 'Página e link próprios', text: 'Foto, capa, serviços, demandas e um QR Code para divulgar.' },
-  { icon: CalendarCheck, title: 'Triagem sem conversa', text: 'Só aparecem os horários livres; nada se sobrepõe.' },
-  { icon: MessageCircle, title: 'Confirmação pelo WhatsApp', text: 'Mensagens prontas para confirmar, sugerir horário e avisar.' },
-  { icon: QrCode, title: 'Sinal por PIX', text: 'O paciente avisa que pagou e você confirma com um clique.' },
-  { icon: BellRing, title: 'Lembrete por e-mail', text: 'O paciente recebe um aviso 1h antes de cada atendimento.' },
-  { icon: Repeat, title: 'Agenda que se preenche', text: 'Paciente semanal ou quinzenal: defina uma vez e pronto.' },
-  { icon: NotebookPen, title: 'Caderneta e evolução', text: 'Anotações por sessão, busca e PDF da evolução.' },
-  { icon: BadgeDollarSign, title: 'Financeiro', text: 'Valor por paciente, recebido, a receber e faltas do mês.' },
-];
+const SIGNUP = '/cadastro';
 
 const FAQ = [
-  { q: 'Preciso pagar para começar?', a: 'Não. O plano Grátis tem todos os recursos para até 5 pacientes e não pede cartão. Quando quiser atender mais pacientes, você passa para o Profissional.' },
-  { q: 'Meus pacientes precisam criar conta?', a: 'Não. O paciente só preenche o pedido no seu link e acompanha tudo por um link próprio, sem senha.' },
-  { q: 'As anotações das sessões ficam seguras?', a: 'Sim. A conexão é criptografada, cada profissional só acessa os próprios dados (garantido no banco, não só na tela) e cada abertura ou edição da caderneta fica registrada. O painel de administração do CasoZero mostra só números, nunca o conteúdo da caderneta.' },
-  { q: 'O CasoZero segue a LGPD?', a: 'Sim. O paciente autoriza o uso dos dados no pedido, você é a controladora dos dados dos seus pacientes e o CasoZero só os guarda para prestar o serviço. Os detalhes estão na Política de privacidade.' },
-  { q: 'Para quais profissões serve?', a: 'Para quem atende por conta própria na saúde: psicologia, psicanálise, fisioterapia, fonoaudiologia, nutrição, terapia ocupacional, psicopedagogia, terapias integrativas e educação física.' },
-  { q: 'Posso cancelar quando quiser?', a: 'Sim. O cancelamento é pelo painel, o plano vale até o fim do período pago e nenhum dado é apagado: você volta para o Grátis.' },
+  { q: 'O paciente precisa baixar algo ou criar conta?', a: 'Não. Ele abre o seu link, conta o que procura e escolhe um horário livre.' },
+  { q: 'Serve para a minha profissão?', a: 'Serve para quem atende por conta própria: nutrição, psicologia, psicanálise, fisioterapia, fonoaudiologia, terapia ocupacional, psicopedagogia, terapias integrativas e educação física.' },
+  { q: 'Posso cobrar sinal pelo PIX?', a: 'Pode. Cadastre sua chave e a mensagem de confirmação já leva o valor e a chave.' },
+  { q: 'Os dados dos pacientes ficam seguros?', a: 'Sim. Só você abre a caderneta, cada acesso fica registrado e o CasoZero segue a LGPD.' },
 ];
 
-const Shot = ({ name, alt, className = '' }: { name: string; alt: string; className?: string }) =>
+const Photo = ({ name, alt, className }: { name: string; alt: string; className?: string }) =>
   // eslint-disable-next-line @next/next/no-img-element
-  <img src={`/landing/${name}.webp`} alt={alt} loading="lazy" className={className} />;
+  <img src={`/landing/${name}.webp`} alt={alt} className={className} loading="lazy" />;
 
 export default function Home() {
-  const plans = Object.values(PLANS);
-  return <main className="lp">
-    <nav className="lp-nav"><div className="lp-wrap lp-nav-in">
-      <Link href="/" className="brand-lockup lp-logo" aria-label="CasoZero"><BrandLockup /></Link>
-      <div className="lp-links"><a href="#como-funciona">Como funciona</a><a href="#recursos">Recursos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
-      <div className="lp-nav-actions"><Link href="/login" className="lp-login">Entrar</Link><Link href="/cadastro" className="lp-btn lp-btn-dark lp-btn-sm">Criar conta grátis</Link></div>
+  return <main className={`hz ${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <nav className="hz-nav"><div className="hz-wrap hz-nav-in">
+      <Link href="/" className="brand-lockup hz-logo" aria-label="CasoZero"><BrandLockup /></Link>
+      <div className="hz-links"><a href="#areas">Sua área</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
+      <div className="hz-nav-actions"><Link href="/login" className="hz-login">Entrar</Link><Link href={SIGNUP} className="hz-btn hz-btn-sm">Criar conta grátis</Link></div>
     </div></nav>
 
-    <section className="lp-hero"><div className="lp-wrap lp-hero-in">
-      <div className="lp-hero-copy">
-        <p className="lp-eyebrow">Para profissionais da saúde que atendem por conta própria</p>
-        <h1>Agenda, triagem e caderneta <em>em um só lugar.</em></h1>
-        <p className="lp-lead">O paciente marca pelo seu link, recebe lembrete por e-mail e você registra cada sessão. Sem planilha e sem troca de mensagens para achar horário.</p>
-        <div className="lp-hero-actions"><Link href="/cadastro" className="lp-btn lp-btn-dark">Criar conta grátis <ArrowRight size={17} /></Link><a href="#como-funciona" className="lp-btn lp-btn-light">Ver como funciona</a></div>
-        <p className="lp-note"><Check size={15} /> Grátis para até 5 pacientes · sem cartão de crédito</p>
+    <section className="hz-hero"><div className="hz-wrap hz-hero-in">
+      <div className="hz-hero-copy">
+        <p className="hz-mono">Caso 00</p>
+        <h1>Todo grande cuidado começa do <em>zero.</em></h1>
+        <p className="hz-lead">Agenda, primeira consulta e evolução dos pacientes para quem atende por conta própria: nutrição, psicologia, fisioterapia e mais.</p>
+        <div className="hz-hero-actions"><Link href={SIGNUP} className="hz-btn">Criar conta grátis <ArrowRight size={16} /></Link><span>Grátis para até 5 pacientes</span></div>
       </div>
-      <div className="lp-hero-visual" aria-hidden="true">
-        <div className="lp-browser"><div className="lp-browser-bar"><i /><i /><i /><span>casozero.com.br/app</span></div><Shot name="painel" alt="" /></div>
-        <div className="lp-phone"><Shot name="pagina-publica" alt="" /></div>
-      </div>
-    </div></section>
-
-    <section className="lp-professions" aria-label="Profissões atendidas"><div className="lp-wrap">
-      <p>Feito para</p>
-      <ul>{PROFESSION_LIST.map(p => <li key={p.id}>{p.label}</li>)}</ul>
-    </div></section>
-
-    <section id="como-funciona" className="lp-section"><div className="lp-wrap">
-      <div className="lp-heading"><p className="lp-eyebrow">Como funciona</p><h2>Do primeiro contato <em>à sessão de número cem.</em></h2></div>
-      <div className="lp-steps">{STEPS.map((s, i) => <article key={s.title} className={`lp-step ${i % 2 ? 'lp-step-rev' : ''}`}>
-        <div className="lp-step-copy"><p className="lp-eyebrow">{s.eyebrow}</p><h3>{s.title}</h3><p>{s.text}</p></div>
-        <div className={`lp-step-visual ${s.phone ? 'lp-step-phones' : ''}`}>
-          {s.phone ? <><div className="lp-phone"><Shot name={s.image} alt="Página pública de uma profissional, com foto e botão para marcar consulta" /></div><div className="lp-phone lp-phone-offset"><Shot name={s.phone} alt="Formulário de pedido de triagem" /></div></>
-            : <div className="lp-browser"><div className="lp-browser-bar"><i /><i /><i /></div><Shot name={s.image} alt={s.title} /></div>}
+      <div className="hz-hero-visual">
+        <Photo name="foto-hero" alt="Nutricionista atendendo um paciente no consultório" className="hz-hero-photo" />
+        <div className="hz-float hz-float-hero" aria-hidden="true">
+          <p className="hz-mono">Novo pedido</p>
+          <b>Juliana, 34 anos</b>
+          <small>Emagrecimento · quinta, 14h</small>
+          <span className="hz-float-link">Confirmar <ArrowRight size={13} /></span>
         </div>
-      </article>)}</div>
+      </div>
     </div></section>
 
-    <section id="recursos" className="lp-section lp-soft"><div className="lp-wrap">
-      <div className="lp-heading lp-center"><p className="lp-eyebrow">Recursos</p><h2>Tudo o que o consultório precisa, <em>sem complicar.</em></h2><p>Todos os recursos estão em todos os planos.</p></div>
-      <div className="lp-features">{FEATURES.map(({ icon: Icon, title, text }) => <article key={title}><Icon size={20} /><h3>{title}</h3><p>{text}</p></article>)}</div>
+    <section className="hz-strip" aria-label="Profissões atendidas"><ul className="hz-wrap">
+      {['Nutrição', 'Psicologia', 'Fisioterapia', 'Fonoaudiologia', 'Educação física', 'Psicanálise', 'Terapia ocupacional', 'Psicopedagogia', 'Terapias integrativas'].map(p => <li key={p}>{p}</li>)}
+    </ul></section>
+
+    <section id="areas" className="hz-section"><div className="hz-wrap">
+      <p className="hz-mono">A sua prática, do seu jeito</p>
+      <h2>Feito para a sua <em>área.</em></h2>
+      <p className="hz-intro">Escolha sua profissão e sua página já vem com as especialidades da sua área. O paciente escolhe o assunto e você recebe o pedido organizado.</p>
+      <HomeAreas />
+      <p className="hz-also"><span className="hz-mono">Também para</span>{['Psicanálise', 'Terapia ocupacional', 'Psicopedagogia', 'Terapias integrativas'].map(p => <span key={p} className="hz-pill">{p}</span>)}</p>
     </div></section>
 
-    <section className="lp-section lp-dark"><div className="lp-wrap lp-trust">
-      <div><p className="lp-eyebrow">Sigilo e LGPD</p><h2>O que é do paciente <em>fica entre vocês.</em></h2><p>Você lida com dado de saúde. O CasoZero foi pensado para isso desde o começo.</p><Link href="/privacidade" className="lp-btn lp-btn-light">Ler a política de privacidade</Link></div>
-      <ul>
-        <li><ShieldCheck size={18} /><span><b>Acesso só seu.</b> Cada profissional vê apenas os próprios dados, com a regra garantida no banco de dados.</span></li>
-        <li><FileLock2 size={18} /><span><b>Registro de acesso.</b> Cada abertura, edição ou PDF da caderneta fica anotado, e ninguém apaga esse histórico.</span></li>
-        <li><Link2 size={18} /><span><b>Página pública sem exposição.</b> Ela mostra os horários ocupados sem nomes, e o link de cada paciente é aleatório e fora dos buscadores.</span></li>
-        <li><Check size={18} /><span><b>Consentimento no pedido.</b> O paciente autoriza o uso dos dados antes de enviar.</span></li>
-      </ul>
+    <div id="como-funciona">
+      <section className="hz-step"><div className="hz-wrap hz-step-in">
+        <div className="hz-step-copy">
+          <span className="hz-num" aria-hidden="true">01</span>
+          <p className="hz-mono">Caso 01</p>
+          <h2>O paciente chega pelo seu <em>link.</em></h2>
+          <p>Ele conta o que busca e escolhe um horário livre. Você recebe o pedido com as informações organizadas.</p>
+        </div>
+        <div className="hz-step-visual">
+          <Photo name="foto-psico-caso" alt="Psicóloga acolhendo uma paciente no consultório" className="hz-step-photo" />
+          <div className="hz-float hz-float-step" aria-hidden="true">
+            <p className="hz-mono">casozero.com.br/anaribeiro</p>
+            <b>Ana Ribeiro</b>
+            <small>Psicóloga · CRP<br />Terapia cognitivo-comportamental (TCC)</small>
+            <span className="hz-btn hz-btn-sm hz-btn-block">Marcar consulta <ArrowRight size={13} /></span>
+          </div>
+        </div>
+      </div></section>
+
+      <section className="hz-step hz-step-alt"><div className="hz-wrap hz-step-in hz-rev">
+        <div className="hz-step-copy">
+          <span className="hz-num" aria-hidden="true">12</span>
+          <p className="hz-mono">Caso 12</p>
+          <h2>Confirme com um <em>toque.</em></h2>
+          <p>Aceite, sugira outro horário ou recuse. A mensagem já vai escrita para o WhatsApp do paciente, com dia, horário e link de acompanhamento. É só tocar em enviar.</p>
+          <p className="hz-small"><b>Cobra sinal?</b> A chave PIX e o valor já vão na mensagem.</p>
+        </div>
+        <div className="hz-flow" aria-hidden="true">
+          <div className="hz-card">
+            <p className="hz-mono">Pedido no painel</p>
+            <b>Juliana, 34 anos</b>
+            <small>Emagrecimento · quinta, 14h</small>
+            <span className="hz-btn hz-btn-sm hz-btn-block">Confirmar e avisar pelo WhatsApp</span>
+          </div>
+          <ArrowRight size={20} className="hz-flow-arrow" />
+          <div className="hz-card">
+            <p className="hz-mono">Mensagem pronta · você só envia</p>
+            <p className="hz-bubble">Oi, Juliana! Sua consulta está confirmada para quinta, às 14h. Acompanhe por aqui: casozero.com.br/r/…</p>
+            <p className="hz-mono hz-faint">Prévia da mensagem</p>
+          </div>
+        </div>
+      </div></section>
+
+      <section className="hz-step"><div className="hz-wrap hz-step-in">
+        <div className="hz-step-copy">
+          <span className="hz-num" aria-hidden="true">100</span>
+          <p className="hz-mono">Caso 100</p>
+          <h2>Cada consulta vira <em>evolução.</em></h2>
+          <p>Do primeiro encontro aos retornos, acompanhe o caminho de cada paciente em um só lugar.</p>
+        </div>
+        <div className="hz-card hz-timeline" aria-hidden="true">
+          <p className="hz-mono hz-timeline-head"><span>Evolução</span><span>04 consultas</span></p>
+          <ol>
+            <li><b>Primeira consulta</b><span>03/03</span></li>
+            <li><b>Retorno 1</b><span>03/04</span></li>
+            <li><b>Retorno 2</b><span>03/05</span></li>
+            <li><b>Retorno 3</b><span>hoje</span></li>
+          </ol>
+        </div>
+      </div></section>
+    </div>
+
+    <section className="hz-section"><div className="hz-wrap hz-duo">
+      <article className="hz-panel">
+        <h3>O mês, sem planilha.</h3>
+        <p>Valor por paciente, o que entrou, o que falta receber e as faltas.</p>
+        <dl className="hz-stats"><div><dt>Recebido</dt><dd>R$ 3.200</dd></div><div><dt>A receber</dt><dd>R$ 1.400</dd></div><div><dt>Faltas</dt><dd>2</dd></div></dl>
+      </article>
+      <article className="hz-panel">
+        <h3>O que é do paciente fica entre vocês.</h3>
+        <ul className="hz-checks">
+          <li><Check size={15} />Só você abre a caderneta</li>
+          <li><Check size={15} />Cada acesso fica registrado</li>
+          <li><Check size={15} />Lembretes sem dado de saúde</li>
+          <li><Check size={15} />De acordo com a LGPD</li>
+        </ul>
+      </article>
     </div></section>
 
-    <section id="planos" className="lp-section"><div className="lp-wrap">
-      <div className="lp-heading lp-center"><p className="lp-eyebrow">Planos</p><h2>Comece grátis. <em>Cresça quando quiser.</em></h2></div>
-      <div className="lp-plans">{plans.map(p => <article key={p.id} className={`lp-plan ${p.featured ? 'lp-plan-featured' : ''}`}>
-        {p.featured && <span className="lp-tag">Mais escolhido</span>}{p.comingSoon && <span className="lp-tag lp-tag-soft">Em breve</span>}
-        <h3>{p.name}</h3><p className="lp-plan-price">{p.price === 0 ? 'R$ 0/mês' : priceLabel(p)}</p><p className="lp-plan-desc">{p.description}</p>
-        <ul>{p.items.map(item => <li key={item}><Check size={15} />{item}</li>)}</ul>
-        {p.comingSoon ? <span className="lp-btn lp-btn-light lp-btn-block lp-disabled">Em breve</span>
-          : <Link href={p.id === 'gratis' ? '/cadastro' : '/precos'} className={`lp-btn lp-btn-block ${p.featured ? 'lp-btn-dark' : 'lp-btn-light'}`}>{p.id === 'gratis' ? 'Criar conta grátis' : `Assinar o ${p.name}`}</Link>}
-      </article>)}</div>
+    <section id="planos" className="hz-section"><div className="hz-wrap">
+      <p className="hz-mono">Planos</p>
+      <h2>Preço simples, à <em>vista.</em></h2>
+      <div className="hz-plans">
+        <article className="hz-plan">
+          <p className="hz-mono">Grátis</p>
+          <p className="hz-price">R$ 0</p>
+          <p>Até 5 pacientes, com todos os recursos.</p>
+          <Link href={SIGNUP} className="hz-btn hz-btn-sm">Criar conta grátis <ArrowRight size={13} /></Link>
+        </article>
+        <article className="hz-plan hz-plan-on">
+          <p className="hz-mono">Profissional</p>
+          <p className="hz-price">R$ 49,90 <small>por mês</small></p>
+          <p>Pacientes ilimitados. Cancele quando quiser.</p>
+          <Link href={SIGNUP} className="hz-btn hz-btn-sm">Começar grátis <ArrowRight size={13} /></Link>
+        </article>
+      </div>
     </div></section>
 
-    <section id="duvidas" className="lp-section lp-soft"><div className="lp-wrap lp-faq">
-      <div className="lp-heading"><p className="lp-eyebrow">Dúvidas</p><h2>Perguntas <em>frequentes.</em></h2><p>Não achou sua resposta? Escreva para <a href="mailto:contato@casozero.com.br">contato@casozero.com.br</a>.</p></div>
+    <section id="duvidas" className="hz-section hz-faq-wrap"><div className="hz-wrap hz-faq">
+      <div><p className="hz-mono">Dúvidas</p><h2>Antes de <em>começar.</em></h2></div>
       <div>{FAQ.map(f => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
     </div></section>
 
-    <section className="lp-cta"><div className="lp-wrap">
-      <h2>Seu consultório, <em>organizado em um link.</em></h2>
-      <p>Crie sua conta em 2 minutos e compartilhe seu link hoje mesmo.</p>
-      <Link href="/cadastro" className="lp-btn lp-btn-dark">Criar conta grátis <ArrowRight size={17} /></Link>
+    <section className="hz-cta"><div className="hz-wrap">
+      <h2>Seu caso zero começa hoje.</h2>
+      <Link href={SIGNUP} className="hz-btn hz-btn-light">Criar conta grátis <ArrowRight size={16} /></Link>
     </div></section>
 
-    <footer className="lp-footer"><div className="lp-wrap lp-footer-in">
-      <Link href="/" className="brand-lockup lp-logo" aria-label="CasoZero"><BrandLockup /></Link>
-      <a href="mailto:contato@casozero.com.br">contato@casozero.com.br</a>
-      <div><Link href="/precos">Planos</Link><Link href="/termos">Termos de uso</Link><Link href="/privacidade">Privacidade</Link></div>
+    <footer className="hz-footer"><div className="hz-wrap hz-footer-in">
+      <span>© 2026 CasoZero</span>
+      <div><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link><a href="mailto:contato@casozero.com.br">contato@casozero.com.br</a></div>
     </div></footer>
   </main>;
 }
