@@ -3,6 +3,7 @@ import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import { ArrowRight, Check } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/brand';
 import { HomeAreas } from '@/components/home/areas';
+import { BotAvatar } from '@/components/ui/bot-avatar';
 
 const sans = Inter({ subsets: ['latin'], variable: '--hz-sans', display: 'swap' });
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap' });
@@ -37,6 +38,7 @@ export default function Home() {
         <div className="hz-hero-actions"><Link href={SIGNUP} className="hz-btn">Criar conta grátis <ArrowRight size={16} /></Link><span>Grátis para até 5 pacientes</span></div>
       </div>
       <div className="hz-hero-visual">
+        <BotAvatar className="hz-avatar" color="#1f3a2e" eyeColor="#f2eee6" />
         <Photo name="foto-hero" alt="Nutricionista atendendo um paciente no consultório" className="hz-hero-photo" />
         <div className="hz-float hz-float-hero" aria-hidden="true">
           <p className="hz-mono">Novo pedido</p>
