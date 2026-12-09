@@ -159,6 +159,6 @@
 }
 @media (prefers-reduced-motion:reduce){.hz-area-photo{animation:none}.hz-btn{transition:none}}
 
-/* Avatar da caderneta (open-bot-avatar) sobre a foto do topo. */
-.hz-avatar{position:absolute;left:-10px;top:24px;width:104px;height:104px;z-index:3;pointer-events:none}
-@media(max-width:700px){.hz-avatar{width:76px;height:76px;left:6px;top:10px}}
+/* Avatar da caderneta (open-bot-avatar) no fundo bege, ao lado da foto do topo. */
+.hz-avatar{position:absolute;left:-96px;top:-36px;width:120px;height:120px;z-index:3;pointer-events:none}
+@media(max-width:900px){.hz-avatar{width:84px;height:84px;left:auto;right:-6px;top:-74px}}
