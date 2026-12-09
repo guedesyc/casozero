@@ -11,6 +11,8 @@ import { Avatar } from '@/components/public/profile';
 import { AppointmentStatus, PatientStatus, RequestStatus } from '@/types';
 import { BrandLockup } from '@/components/ui/brand';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { BotAvatar } from '@/components/ui/bot-avatar';
+import { LogoLoader } from '@/components/ui/navigation-loader';
 import { OnboardingChecklist, OnboardingIntro } from './onboarding';
 
 const NAV: { group: string; items: { label: string; href: string; icon: typeof Inbox }[] }[] = [
@@ -79,7 +81,7 @@ export function PanelShell({ children }: { children: (data: ClinicData, update: 
     const frame = requestAnimationFrame(() => document.querySelector('.page-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => cancelAnimationFrame(frame);
   }, [ready, pathname]);
-  if (auth === 'checking' || !data) return <main className="app-loading">{syncError ? <span className="load-error">{syncError} <button onClick={() => window.location.reload()}>Tentar de novo</button></span> : 'Carregando…'}</main>;
+  if (auth === 'checking' || !data) return <main className="app-loading">{syncError ? <span className="load-error">{syncError} <button onClick={() => window.location.reload()}>Tentar de novo</button></span> : <LogoLoader />}</main>;
   const pending = data.requests.filter(r => r.status === 'pending').length;
   const normalized = pathname.replace(/\/$/, '') || '/app';
   const isActive = (href: string) => href === '/app' || href === '/app/configuracoes' ? normalized === href : normalized.startsWith(href);
@@ -103,6 +105,8 @@ export function PanelShell({ children }: { children: (data: ClinicData, update: 
       {!secretary && <a href={`/${pro.slug}`} target="_blank" rel="noreferrer" className="panel-public"><ExternalLink size={15} /> Ver minha página</a>}
       <div className="panel-theme"><span>Tema</span><ThemeToggle /></div>
     </aside>
+    {/* Avatar da caderneta: fixo no canto, some quando há texto ou botão embaixo. */}
+    {!secretary && <BotAvatar className="panel-avatar" avoidText />}
     <main className="panel-main">
       {auth === 'demo' && <div className="demo-banner">Modo demonstração: os dados ficam salvos apenas neste navegador. <button onClick={() => { if (confirm('Apagar tudo o que foi feito e voltar aos dados de exemplo?')) resetClinic(); }}>Restaurar exemplo</button></div>}
       {!secretary && <OnboardingChecklist data={data} update={update} slug={pro.slug} />}

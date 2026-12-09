@@ -1,4 +1,5 @@
 'use client';
+import { LogoLoader } from '@/components/ui/navigation-loader';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -75,7 +76,7 @@ export function PublicProfile({ data }: { data: PublicData }) {
 export type PublicData = Pick<ClinicData, 'professional' | 'appointments' | 'requests'>;
 
 const NotFound = () => <main className="public-shell"><section className="public-card"><p className="eyebrow">Link não encontrado</p><h1>Não encontramos este profissional.</h1><p className="lead">Confira o endereço com quem te enviou o link.</p></section></main>;
-const Loading = () => <main className="public-shell"><section className="public-card"><p>Carregando…</p></section></main>;
+const Loading = () => <main className="app-loading"><LogoLoader /></main>;
 
 /** /<slug> mostra a página; /<slug>/agendar[/<demanda>] abre o pedido de triagem. */
 export default function PublicRoute() {

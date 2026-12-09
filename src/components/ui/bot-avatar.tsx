@@ -1,6 +1,10 @@
 'use client';
-import { useEffect, useRef } from 'react';
-import type { AvatarDefinition } from 'open-bot-avatar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { renderAvatarSvg, type AvatarDefinition } from 'open-bot-avatar';
+
+// Começa a baixar a parte animada assim que o site abre, para as telas de carregamento já terem o avatar.
+const loadLive = () => Promise.all([import('open-bot-avatar/dom'), import('open-bot-avatar/materials/glass')]);
+if (typeof window !== 'undefined') void loadLive().catch(() => undefined);
 
 /**
  * Avatar do CasoZero: a caderneta (quadrado com linhas de escrita e a caneta ao lado),
@@ -25,18 +29,23 @@ const HAPPY_TARGETS = 'a[href*="cadastro"], .hz-btn';
  */
 export function BotAvatar({ className, color = '#40594a', avoidText = false }: { className?: string; color?: string; avoidText?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  // Imagem parada, desenhada na hora, até a versão animada ficar pronta.
+  const still = useMemo(() => { try { return renderAvatarSvg(CADERNETA, { color }); } catch { return ''; } }, [color]);
   useEffect(() => {
     let cleanup: (() => void) | undefined;
     let alive = true;
-    Promise.all([import('open-bot-avatar/dom'), import('open-bot-avatar/materials/glass')]).then(([{ mountAvatar }, { glass }]) => {
-      if (!alive || !ref.current) return;
-      const avatar = mountAvatar(ref.current, { definition: CADERNETA, color, material: glass, followPointer: true, label: '' });
+    loadLive().then(([{ mountAvatar }, { glass }]) => {
+      if (!alive || !live.current) return;
+      const avatar = mountAvatar(live.current, { definition: CADERNETA, color, material: glass, followPointer: true, label: '' });
       let happy = false;
       const onOver = (e: PointerEvent) => {
         const next = Boolean((e.target as Element | null)?.closest?.(HAPPY_TARGETS));
         if (next !== happy) { happy = next; avatar.update({ mood: happy ? 'happy' : 'neutral' }); }
       };
       document.addEventListener('pointerover', onOver);
+      setReady(true);
       cleanup = () => { document.removeEventListener('pointerover', onOver); avatar.destroy(); };
     }).catch(() => undefined);
     return () => { alive = false; cleanup?.(); };
@@ -64,7 +73,10 @@ export function BotAvatar({ className, color = '#40594a', avoidText = false }: {
     const timer = window.setInterval(schedule, 800); // conteúdo que muda sem rolar (abas, perguntas abertas)
     return () => { cancelAnimationFrame(frame); window.clearInterval(timer); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
   }, [avoidText]);
-  return <div ref={ref} className={className} aria-hidden="true" />;
+  return <div ref={ref} className={className} aria-hidden="true">
+    {!ready && still && <div className="bot-still" dangerouslySetInnerHTML={{ __html: still }} />}
+    <div ref={live} className="bot-live" />
+  </div>;
 }
 
 /** Há texto para ler (ou algo para clicar) neste ponto? */

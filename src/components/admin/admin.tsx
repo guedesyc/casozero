@@ -1,4 +1,5 @@
 'use client';
+import { LogoLoader } from '@/components/ui/navigation-loader';
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, LogOut, MailCheck, RefreshCw, Search, ShieldCheck } from 'lucide-react';
@@ -115,7 +116,7 @@ export function AdminPanel() {
       <Link href="/" className="brand-lockup" aria-label="CasoZero"><BrandLockup /></Link>
       {gate !== 'loading' && gate !== 'demo' && gate !== 'signin' && <button className="secondary small" onClick={signOut}><LogOut size={14} /> Sair</button>}
     </header>
-    {gate === 'loading' && <p className="muted">Carregando…</p>}
+    {gate === 'loading' && <LogoLoader />}
     {gate === 'demo' && <AdminNotice title="Painel de admin">Disponível só com o Supabase configurado.</AdminNotice>}
     {gate === 'signin' && <AdminNotice title="Entre para continuar">O painel da plataforma é só para administradores. <Link className="text-link" href="/login?next=/admin">Entrar</Link></AdminNotice>}
     {gate === 'denied' && <AdminNotice title="Sem acesso">Esta conta não é administradora da plataforma. <Link className="text-link" href="/app">Ir para o painel</Link></AdminNotice>}

@@ -14,6 +14,9 @@ SOURCES = ['globals.css', 'theme.css', 'operations.css', 'health.css', 'panel.cs
 PROPS = re.compile(r'^(color|background|background-color|border(-top|-right|-bottom|-left)?(-color)?|outline(-color)?|box-shadow|fill|stroke|caret-color|accent-color|text-decoration-color)$')
 HEX = re.compile(r'#([0-9a-fA-F]{3,8})\b')
 RGBA = re.compile(r'rgba?\(([^)]*)\)')
+# Cores escritas por nome viram código antes da conversão.
+NAMED = {'white': '#ffffff', 'black': '#000000'}
+NAMED_RE = re.compile(r'(?<![-\w])(white|black)(?![-\w])', re.I)
 PREFIX = 'html[data-theme="dark"]'
 
 VARS = """html[data-theme="dark"]{color-scheme:dark;--ink:#efebe4;--muted:#a49d93;--line:#34312c;--paper:#141311;--green:#efebe4;--soft:#1f1d1a;--accent:#2a2723;--danger:#e0857b}"""
@@ -57,6 +60,7 @@ def map_rgba(m, text=False):
 
 
 def convert(value, prop):
+    value = NAMED_RE.sub(lambda m: NAMED[m.group(1).lower()], value)
     if prop == 'box-shadow':
         # Sombra no escuro: sempre preta, um pouco mais forte.
         return RGBA.sub(lambda m: 'rgba(0,0,0,.45)', HEX.sub('#0009', value))
@@ -130,7 +134,7 @@ def main():
                     continue
                 prop, value = decl.split(':', 1)
                 prop = prop.strip().lower()
-                if not PROPS.match(prop) or not (HEX.search(value) or RGBA.search(value)):
+                if not PROPS.match(prop) or not (HEX.search(value) or RGBA.search(value) or NAMED_RE.search(value)):
                     continue
                 decls.append(f'{prop}:{convert(value.strip(), prop)}')
             sel = scope(selectors)

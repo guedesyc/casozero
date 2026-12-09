@@ -1,4 +1,5 @@
 'use client';
+import { LogoLoader } from '@/components/ui/navigation-loader';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { CalendarDays, Check, Copy, MessageCircle } from 'lucide-react';
@@ -33,7 +34,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
     fetchByTrackingToken(token).then(result => setInfo(result));
   }, [token]);
 
-  if (info === 'loading') return <main className="public-shell"><section className="public-card"><p>Carregando…</p></section></main>;
+  if (info === 'loading') return <main className="app-loading"><LogoLoader /></main>;
   if (!info) return <main className="public-shell"><section className="public-card track-card">
     <p className="eyebrow">Link não encontrado</p>
     <h1>Não encontramos este pedido.</h1>
