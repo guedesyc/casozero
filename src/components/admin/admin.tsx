@@ -8,6 +8,7 @@ import { PROFESSIONS, ProfessionId } from '@/config/professions';
 import { supabase } from '@/lib/supabase';
 import { BrandLockup } from '@/components/ui/brand';
 import { FormError } from '@/components/panel/shell';
+import { Prospecting } from '@/components/admin/prospecting';
 
 /** Uma conta como o banco devolve em admin_overview (dos pacientes, só contagens). */
 interface AdminRow {
@@ -62,7 +63,7 @@ interface Enrollment { factorId: string; qr: string; secret: string }
  * Painel da plataforma, só leitura. O banco só entrega os dados para quem está
  * em platform_admins e confirmou o código do autenticador nesta sessão (aal2).
  */
-export function AdminPanel() {
+export function AdminPanel({ view = 'overview' }: { view?: 'overview' | 'prospeccao' }) {
   const [gate, setGate] = useState<Gate>('loading');
   const [factorId, setFactorId] = useState('');
   const [enrollment, setEnrollment] = useState<Enrollment>();
@@ -71,13 +72,16 @@ export function AdminPanel() {
 
   const load = useCallback(async () => {
     if (!supabase) return;
+    // A prospecção lê a própria tabela (prospects), protegida pela mesma regra: admin com aal2.
+    if (view === 'prospeccao') { setError(''); setGate('ready'); return; }
     const { data, error } = await supabase.rpc('admin_overview');
     if (error) { setError(/CODIGO_NECESSARIO/.test(error.message) ? 'Confirme o código do autenticador.' : 'Não foi possível carregar os dados.'); return; }
     setError(''); setRows(data as AdminRow[]); setGate('ready');
-  }, []);
+  }, [view]);
 
   const start = useCallback(async () => {
-    if (!supabase) { setGate('demo'); return; }
+    // Sem Supabase (só no computador), a prospecção funciona em modo demonstração, guardando no navegador.
+    if (!supabase) { setGate(view === 'prospeccao' ? 'ready' : 'demo'); return; }
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setGate('signin'); return; }
     const { data: admin } = await supabase.rpc('is_platform_admin');
@@ -94,7 +98,7 @@ export function AdminPanel() {
     setFactorId(enrolled.id);
     setEnrollment({ factorId: enrolled.id, qr: enrolled.totp.qr_code, secret: enrolled.totp.secret });
     setGate('enroll');
-  }, [load]);
+  }, [load, view]);
 
   useEffect(() => { void start(); }, [start]);
 
@@ -114,11 +118,15 @@ export function AdminPanel() {
   return <main className="admin-page">
     <header className="admin-top">
       <Link href="/" className="brand-lockup" aria-label="CasoZero"><BrandLockup /></Link>
-      {gate !== 'loading' && gate !== 'demo' && gate !== 'signin' && <button className="secondary small" onClick={signOut}><LogOut size={14} /> Sair</button>}
+      {gate === 'ready' && <nav className="admin-tabs">
+        <Link href="/admin" className={view === 'overview' ? 'on' : ''}>Painel</Link>
+        <Link href="/admin/prospeccao" className={view === 'prospeccao' ? 'on' : ''}>Prospecção</Link>
+      </nav>}
+      {gate !== 'loading' && gate !== 'demo' && gate !== 'signin' && supabase && <button className="secondary small" onClick={signOut}><LogOut size={14} /> Sair</button>}
     </header>
     {gate === 'loading' && <LogoLoader />}
     {gate === 'demo' && <AdminNotice title="Painel de admin">Disponível só com o Supabase configurado.</AdminNotice>}
-    {gate === 'signin' && <AdminNotice title="Entre para continuar">O painel da plataforma é só para administradores. <Link className="text-link" href="/login?next=/admin">Entrar</Link></AdminNotice>}
+    {gate === 'signin' && <AdminNotice title="Entre para continuar">O painel da plataforma é só para administradores. <Link className="text-link" href={`/login?next=${view === 'prospeccao' ? '/admin/prospeccao' : '/admin'}`}>Entrar</Link></AdminNotice>}
     {gate === 'denied' && <AdminNotice title="Sem acesso">Esta conta não é administradora da plataforma. <Link className="text-link" href="/app">Ir para o painel</Link></AdminNotice>}
     {(gate === 'enroll' || gate === 'verify') && <section className="admin-gate block">
       <ShieldCheck size={28} />
@@ -137,7 +145,7 @@ export function AdminPanel() {
       </form>
       <FormError message={error} />
     </section>}
-    {gate === 'ready' && <Overview rows={rows} reload={load} error={error} />}
+    {gate === 'ready' && (view === 'prospeccao' ? <Prospecting /> : <Overview rows={rows} reload={load} error={error} />)}
   </main>;
 }
 

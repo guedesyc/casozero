@@ -856,3 +856,37 @@ grant execute on function public.get_busy_slots(text, date, date) to anon, authe
 grant execute on function public.respond_proposal(text, date, time) to anon, authenticated;
 
 select 'REVISAO_OK' as info;
+
+-- ---------------------------------------------------------------------
+-- 18. Prospecção (/admin/prospeccao): perfis públicos do Instagram
+--     achados pela busca, com o status do contato. Só o admin, com o
+--     código do autenticador (aal2), lê e escreve.
+-- ---------------------------------------------------------------------
+create table if not exists public.prospects (
+  username          text primary key check (username ~ '^[a-z0-9._]{2,30}$'),
+  name              text not null default '',
+  profile_url       text not null,
+  bio               text not null default '',
+  city              text not null default '',
+  region            text not null default '',
+  professions       text[] not null default '{}',
+  searched_as       text not null default '',
+  signal            text not null default '',
+  whatsapp_link     text not null default '',
+  phone             text not null default '',
+  source            text not null default 'perfil',
+  status            text not null default 'pendente' check (status in ('pendente', 'enviado', 'respondeu', 'descartado')),
+  sent_at           timestamptz,
+  found_at          timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+create index if not exists prospects_status_idx on public.prospects (status, region);
+alter table public.prospects enable row level security;
+revoke all on public.prospects from anon, authenticated;
+grant select, insert, update, delete on public.prospects to authenticated;
+grant all on public.prospects to service_role;
+
+drop policy if exists prospects_admin on public.prospects;
+create policy prospects_admin on public.prospects for all to authenticated
+  using (public.is_platform_admin() and coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
+  with check (public.is_platform_admin() and coalesce(auth.jwt() ->> 'aal', '') = 'aal2');

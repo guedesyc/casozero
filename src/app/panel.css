@@ -367,3 +367,32 @@
 .bot-still svg{width:100%;height:100%}
 .loader-avatar,.hz-avatar,.panel-avatar{position:relative}
 .hz-avatar,.panel-avatar{position:fixed}
+
+/* ---------- Prospecção (/admin/prospeccao) ---------- */
+.admin-tabs{display:flex;gap:4px;margin-left:auto;margin-right:12px}
+.admin-tabs a{padding:7px 12px;border-radius:18px;font-size:13px;color:var(--muted);text-decoration:none}
+.admin-tabs a.on{background:#111;color:#fff}
+.prospect-hint{font-size:12px;margin:0 0 12px;max-width:820px}
+.prospect-region{display:flex;gap:12px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+.prospect-region>b{width:100px;font-size:12px}
+.prospect-actions,.prospect-free,.prospect-tools{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+.prospect-total{width:90px}
+.prospect-free .field{flex:1;min-width:180px}
+.prospect-progress{font-size:12px;margin:10px 0 0}
+.prospect-message{width:100%;min-height:150px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px}
+.prospect-tools{align-items:center;margin:12px 0}
+.prospect-tools .admin-search{margin-top:0;flex:1}
+.prospect-select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px;background:#fff}
+.prospect-upload{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.report-table.prospect-table td{white-space:normal}
+.report-table.prospect-table td.prospect-bio{min-width:280px;max-width:420px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.report-table.prospect-table td small{overflow-wrap:anywhere}
+.prospect-signal{display:inline-block;background:#e5f1e7;color:#2f6b3f;border-radius:10px;padding:2px 8px;font-size:11px}
+.prospect-row-actions{display:grid;gap:6px;justify-items:start}
+.prospect-table tr.prospect-enviado td:first-child{box-shadow:inset 3px 0 #2f6b3f}
+.prospect-table tr.prospect-respondeu td:first-child{box-shadow:inset 3px 0 #1f4f8a}
+.prospect-table tr.prospect-descartado{opacity:.55}
+html[data-theme="dark"] .admin-tabs a.on{background:#e1e1e1;color:#141414}
+html[data-theme="dark"] .prospect-select,html[data-theme="dark"] .prospect-message{background:#141414;color:#e1e1e1;border-color:#333}
+html[data-theme="dark"] .prospect-signal{background:#203828;color:#a7d2b8}
+@media(max-width:900px){.admin-tabs{margin-left:8px}.prospect-region>b{width:auto}}

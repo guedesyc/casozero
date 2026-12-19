@@ -41,6 +41,7 @@ npm run dev
 8. **Lembrete ao paciente.** Se o paciente informou o e-mail no pedido (opcional), ou se a profissional cadastrou o e-mail na ficha (Triagem e dados), ele recebe um e-mail cerca de 1h antes da triagem confirmada e de cada sessão marcada. O `pg_cron` do Supabase (job `casozero-lembretes`) chama `/api/notify/reminders` a cada 5 minutos. A função `claim_due_reminders` marca cada atendimento (`reminded_at`) para nunca repetir o envio. O e-mail não traz nada sobre saúde.
 9. **Financeiro** (`/app/financeiro`). Mostra o mês: recebido (atendimentos realizados), a receber (marcados), total e faltas, além da tabela por paciente e das triagens. O valor da sessão é o do paciente (`patients.session_price`, editável no Financeiro e na ficha) ou o padrão da conta. A triagem vale o preço do serviço escolhido ou o padrão da conta. Faltas e cancelamentos não entram.
 10. **Admin** (`/admin`). Painel da plataforma, só leitura, com código do Google Authenticator. Mostra o funil, as pendências e a tabela das profissionais.
+11. **Prospecção** (`/admin/prospeccao`). Aba do admin, com a mesma proteção. Busca no Google (via Serper, chave `SERPER_API_KEY` no servidor) perfis públicos do Instagram de psicologia, terapia, fisioterapia e educação física por cidade. Monta uma lista equilibrada por região (cotas pelos psicólogos inscritos no CFP) e guarda cada perfil com o status do contato (pendente, enviado, respondeu, descartado). A mensagem é enviada à mão.
 
 Nenhuma marcação se sobrepõe a outra. O app checa antes de salvar (`findConflict`, em `src/services/scheduling.ts`) e o banco recusa sobreposição de qualquer forma.
 
@@ -60,6 +61,7 @@ Nenhuma marcação se sobrepõe a outra. O app checa antes de salvar (`findConfl
 | | `/app/configuracoes/assinatura` plano e uso |
 | | `/app/configuracoes` dados de acesso e relatório dos pacientes |
 | | `/admin` painel da plataforma (só leitura; só contas em `platform_admins`, com código do Google Authenticator) |
+| | `/admin/prospeccao` prospecção pelo Instagram (mesma proteção; rota `/api/admin/prospeccao`) |
 
 ## Planos
 
@@ -75,7 +77,7 @@ Os preços de teste da Stripe ficam como padrão em `src/config/stripe.ts` e só
 
 O esquema completo está em `supabase/schema-saude.sql`. Rode no SQL Editor do projeto "Caso Zero"; o script pode ser executado de novo sem efeito colateral.
 
-- **Tabelas:** `professionals`, `triage_requests`, `patients`, `appointments`, `session_notes`, `note_access_log` (quem abriu, criou, editou ou exportou a caderneta; só se acrescenta), `subscriptions` e `stripe_webhook_events` (Stripe), `platform_admins` (quem acessa o `/admin`; hoje só guedesymc@gmail.com). O `/admin` lê tudo pela função `admin_overview`, que exige sessão com código do autenticador (aal2) e devolve dos pacientes só contagens. Acesso livre sem Stripe: linha ativa em `subscriptions` sem `stripe_subscription_id` (aparece como cortesia).
+- **Tabelas:** `professionals`, `triage_requests`, `patients`, `appointments`, `session_notes`, `note_access_log` (quem abriu, criou, editou ou exportou a caderneta; só se acrescenta), `subscriptions` e `stripe_webhook_events` (Stripe), `platform_admins` (quem acessa o `/admin`; hoje só guedesymc@gmail.com), `prospects` (lista da prospecção; só admin com aal2 lê e escreve). O `/admin` lê tudo pela função `admin_overview`, que exige sessão com código do autenticador (aal2) e devolve dos pacientes só contagens. Acesso livre sem Stripe: linha ativa em `subscriptions` sem `stripe_subscription_id` (aparece como cortesia).
 - **Acesso:** RLS em todas; cada profissional só lê e grava o que é seu. Permissões (GRANT) explícitas em cada tabela, como o Supabase exige para tabelas novas a partir de 30/10/2026.
 - **Visitante anônimo:** sem acesso a tabelas. A página pública usa só `get_public_profile` (sem e-mail, telefone ou motivo de bloqueio), `get_busy_slots` (horários sem nomes) e `submit_triage_request`. Esta valida horário, janela do dia, bloqueios, antecedência, horizonte e limite de 2 pedidos pendentes por telefone.
 - **Regras no banco:**
