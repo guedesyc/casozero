@@ -12,7 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
     "lucide-react": "0.468.0",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "nodemailer": "10.2.1",
     "open-bot-avatar": "0.5.2",
     "qrcode.react": "4.2.0",
@@ -21,12 +21,16 @@
     "stripe": "^22.6.2"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "3.3.7",
     "@types/node": "22.10.1",
     "@types/nodemailer": "^6.4.17",
     "@types/react": "19.0.2",
     "@types/react-dom": "19.0.2",
-    "eslint": "8.57.0",
-    "eslint-config-next": "15.5.28",
+    "eslint": "9.39.5",
+    "eslint-config-next": "15.5.31",
     "typescript": "5.7.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
