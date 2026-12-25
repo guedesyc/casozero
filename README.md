@@ -173,7 +173,8 @@ Antes de divulgar:
 - [ ] **Hostinger:** `SMTP_PASSWORD` (senha da caixa contato@casozero.com.br) e `SUPABASE_SERVICE_ROLE_KEY` nas variáveis de ambiente.
 - [x] **Senha mínima 8** no Supabase (feito em 27/10/2026).
 - [ ] **Site URL** no Supabase: `https://casozero.com.br`, sem `/**`.
-- [ ] **Melhorias de 25/12/2026, nesta ordem:** (1) rodar as seções 19 e 20 do `schema-saude.sql` no Supabase; (2) publicar o código; (3) ligar a cópia de segurança (chaves e variáveis). Publicar antes do passo 1 impede salvar a agenda.
+- [ ] **Melhorias de 25/12/2026, nesta ordem:** (1) rodar as seções 19 e 20 do `schema-saude.sql` no Supabase (feito em 25/12/2026); (2) publicar o código; (3) ligar a cópia de segurança (chaves e variáveis). Publicar antes do passo 1 impede salvar a agenda.
+- [ ] **Prospecção:** a tabela `prospects` ainda não existe no banco real (conferido em 25/12/2026); rodar a seção 18 do `schema-saude.sql`.
 - [ ] **Backups:** o plano grátis do Supabase não tem backup automático e pausa projetos parados. A cópia própria (acima) cobre o banco; o plano Pro dá backup diário e proteção contra senhas vazadas.
 
 Depois:

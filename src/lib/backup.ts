@@ -19,6 +19,8 @@ async function readAll(db: SupabaseClient, table: string, key: string) {
     let query = db.from(table).select('*').order(key).limit(PAGE);
     if (last !== undefined) query = query.gt(key, last);
     const { data, error } = await query;
+    // A lista de prospecção é opcional (seção 18 do schema): sem a tabela, a cópia segue. As demais são obrigatórias.
+    if (error?.code === 'PGRST205' && table === 'prospects') return rows;
     if (error) throw new Error(`${table}: ${error.message}`);
     // Vai até a página vazia: o servidor pode devolver menos linhas do que o pedido.
     if (!data.length) return rows;
