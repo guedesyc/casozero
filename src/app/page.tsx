@@ -1,14 +1,15 @@
 import Link from 'next/link';
-import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { ArrowRight, Check } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/brand';
 import { HomeAreas } from '@/components/home/areas';
 import { BotAvatar } from '@/components/ui/bot-avatar';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
-const sans = Inter({ subsets: ['latin'], variable: '--hz-sans', display: 'swap' });
-const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--hz-mono', display: 'swap' });
+// Fontes no projeto: a publicação não pode depender de baixar do Google.
+const sans = localFont({ src: '../fonts/inter.woff2', weight: '100 900', variable: '--hz-sans', display: 'swap' });
+const serif = localFont({ src: '../fonts/instrument-serif-italic.woff2', weight: '400', style: 'italic', variable: '--hz-serif', display: 'swap', adjustFontFallback: 'Times New Roman' });
+const mono = localFont({ src: '../fonts/jetbrains-mono.woff2', weight: '400 500', variable: '--hz-mono', display: 'swap' });
 
 const SIGNUP = '/cadastro';
 
