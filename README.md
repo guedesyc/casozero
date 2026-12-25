@@ -100,7 +100,7 @@ No app, `src/services/remote.ts` converte os dados e grava só o que mudou, e `s
 - **Não entram:** senhas (na restauração cada pessoa cria outra), fotos e formulários de triagem anexados.
 - **Criar as chaves** (pasta fora do projeto): `node scripts/backup.mjs chaves ~/CasoZero-chaves`
 - **Abrir uma cópia:** `node scripts/backup.mjs abrir arquivo.czbackup chave-privada.pem ~/pasta`. Gera `dados.json` e `restaurar.sql`, sem proteção: apague depois.
-- **Restaurar em um projeto novo do Supabase:** rodar `stripe-schema.sql` e `schema-saude.sql`, criar as contas com `node scripts/backup.mjs contas` e rodar `restaurar.sql`. Falta ensaiar em um banco de verdade.
+- **Restaurar em um projeto novo do Supabase:** rodar `stripe-schema.sql` e `schema-saude.sql`, criar as contas com `node scripts/backup.mjs contas` e rodar `restaurar.sql`. Tabelas ensaiadas em um Postgres local (25/12/2026); falta ensaiar as contas em um projeto do Supabase.
 - **Ao ligar:** incluir a cópia na página de privacidade e apagar da caixa de e-mail as cópias com mais de 90 dias.
 
 **Avisos.** `/api/health` responde só `ok` ou `falha` para banco, e-mail, lembretes e cópia. O workflow "Vigia do CasoZero" confere a página inicial e essa rota de hora em hora; depois de 3 tentativas ruins, a execução falha e o GitHub avisa por e-mail quem criou o agendamento. O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade: se acontecer, reativar na aba Actions.

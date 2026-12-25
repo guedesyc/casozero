@@ -394,13 +394,6 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   where r.track_token = p_token and char_length(p_token) between 40 and 80;
 $$;
 
-revoke all on function public.submit_triage_request(text, text, int, text, text, text, text, text, text, date, time, text, text),
-  public.ensure_tracking_token(uuid), public.get_request_by_token(text), public.report_payment(text), public.respond_proposal(text, date, time) from public, anon, authenticated;
-grant execute on function public.submit_triage_request(text, text, int, text, text, text, text, text, text, date, time, text, text) to anon, authenticated;
-grant execute on function public.ensure_tracking_token(uuid) to authenticated;
-grant execute on function public.get_request_by_token(text) to anon, authenticated;
-grant execute on function public.report_payment(text) to anon, authenticated;
-grant execute on function public.respond_proposal(text, date, time) to anon, authenticated;
 
 
 -- Paciente marca "já paguei" pelo link. Só altera a data do aviso, nada mais.
