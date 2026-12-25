@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PROFESSIONS, ProfessionId } from '@/config/professions';
+import { recordJob } from '@/lib/jobs';
 import { escapeHtml, mailHtml, sendMail, serverConfigured, serviceClient, SITE } from '@/lib/mailer';
 
 export const runtime = 'nodejs';
@@ -21,8 +22,9 @@ export async function POST() {
   if (!serverConfigured()) { console.warn('[reminders] SUPABASE_SERVICE_ROLE_KEY ou SMTP_PASSWORD ausente'); return NextResponse.json({ sent: 0 }); }
   const db = serviceClient();
   const { data, error } = await db.rpc('claim_due_reminders');
-  if (error) { console.error('[reminders] falha ao buscar', error.message); return NextResponse.json({ sent: 0 }, { status: 500 }); }
+  if (error) { console.error('[reminders] falha ao buscar', error.message); await recordJob(db, 'lembretes', error.message); return NextResponse.json({ sent: 0 }, { status: 500 }); }
   let sent = 0;
+  let failure: string | undefined;
   for (const due of (data ?? []) as Due[]) {
     // Para o paciente, a triagem é a primeira consulta.
     const noun = due.kind === 'triage' ? 'consulta' : PROFESSIONS[due.profession]?.sessionNoun ?? 'sessão';
@@ -47,8 +49,11 @@ export async function POST() {
     try { await sendMail(due.email, `Lembrete: ${noun} ${day}, às ${due.time}`, text, html); sent++; }
     catch (sendError) {
       await db.rpc('release_reminder', { p_id: due.id });
+      // Endereço recusado é problema daquele e-mail; o resto (senha, servidor fora do ar) para os lembretes.
+      if ((sendError as { code?: string })?.code !== 'EENVELOPE') failure = 'falha no envio de e-mail';
       console.error('[reminders] falha ao enviar', sendError instanceof Error ? sendError.message : sendError);
     }
   }
+  await recordJob(db, 'lembretes', failure);
   return NextResponse.json({ sent });
 }

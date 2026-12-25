@@ -1,0 +1,32 @@
+# Confere o site de hora em hora. Se algo falhar 3 vezes seguidas, a execução dá
+# erro e o GitHub manda um e-mail para quem criou este agendamento.
+name: Vigia do CasoZero
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vigia
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site, banco, lembretes e copia de seguranca
+        run: |
+          for tentativa in 1 2 3; do
+            inicio=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://casozero.com.br/ || true)
+            sistema=$(curl -s -o situacao.json -w '%{http_code}' --max-time 30 https://casozero.com.br/api/health || true)
+            echo "Tentativa $tentativa: pagina inicial $inicio, sistema $sistema"
+            head -c 500 situacao.json 2>/dev/null || true
+            echo
+            if [ "$inicio" = 200 ] && [ "$sistema" = 200 ]; then exit 0; fi
+            if [ "$tentativa" -lt 3 ]; then sleep 90; fi
+          done
+          echo "::error::O CasoZero nao respondeu como deveria. Itens com 'falha' acima mostram o que parou."
+          exit 1

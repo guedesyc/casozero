@@ -6,6 +6,7 @@ import { addDays, formatDayMonth, formatLong, formatStamp, WEEKDAYS, weekdayOf }
 import { ClinicData, completeTriage, confirmPayment, confirmRequest, declineRequest, flushClinic, proposeSlot, useClinic } from '@/services/clinic';
 import { ensureTrackingToken } from '@/services/remote';
 import { formatMoney } from '@/config/plans';
+import { whatsappLink as whatsapp } from '@/lib/whatsapp';
 import { availableDates, freeSlots, isPast } from '@/services/scheduling';
 import { Slot, SlotPicker } from '@/components/ui/slot-picker';
 import { Frequency, RequestStatus, TriageRequest } from '@/types';
@@ -34,8 +35,6 @@ export function RequestsList({ data }: { data: ClinicData }) {
     </Link>) : <p className="muted empty-list">Nada por aqui.</p>}</div>
   </section>;
 }
-
-const whatsapp = (phone: string, text: string) => `https://wa.me/55${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 
 export function RequestDetail({ id, data, update }: { id?: string; data: ClinicData; update: Update }) {
   const request = data.requests.find(r => r.id === id);

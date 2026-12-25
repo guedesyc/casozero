@@ -87,19 +87,19 @@ const SAMPLE_NOTES: [string, string][] = [
   ['Faltou energia no início; fala da exaustão. Retoma o tema do perfeccionismo.', 'Perfeccionismo como eixo.'],
 ];
 
-function patientWithHistory(id: string, name: string, age: string, phone: string, category: string, concern: string, weekday: number, time: string, pastSessions: number, sessionMinutes: number) {
+function patientWithHistory(id: string, name: string, age: string, phone: string, category: string, concern: string, weekday: number, time: string, pastSessions: number, sessionMinutes: number, unpaid = 0) {
   const start = previousWeekday(today(), weekday);
   const firstSession = addDays(start, -7 * (pastSessions - 1));
   const triageDate = addDays(firstSession, -5);
   const requestId = `req-${id}`;
   const request: TriageRequest = { id: requestId, name, age, phone, category, concern, expectation: 'Entender melhor o que sinto e ter um espaço para falar.', requestedDate: triageDate, requestedTime: '14:00', scheduledDate: triageDate, scheduledTime: '14:00', status: 'continued', createdAt: `${addDays(triageDate, -3)}T10:00:00.000Z`, patientId: id };
   const patient: Patient = { id, requestId, name, age, phone, category, concern, expectation: request.expectation, status: 'active', recurrence: { weekday, time, frequency: 'weekly', startDate: firstSession }, createdAt: `${triageDate}T15:00:00.000Z` };
-  const appointments: Appointment[] = [{ id: `tri-${id}`, kind: 'triage', date: triageDate, time: '14:00', minutes: 30, status: 'done', requestId, patientId: id, title: name }];
+  const appointments: Appointment[] = [{ id: `tri-${id}`, kind: 'triage', date: triageDate, time: '14:00', minutes: 30, status: 'done', requestId, patientId: id, title: name, paidAt: `${triageDate}T18:00:00.000Z`, paidAmount: 100 }];
   const notes: SessionNote[] = [{ id: `note-${id}-0`, patientId: id, appointmentId: `tri-${id}`, number: 0, date: triageDate, notes: `Triagem. ${concern} Combinado acompanhamento semanal.`, evolution: 'Triagem realizada. Início do acompanhamento.', updatedAt: `${triageDate}T15:00:00.000Z` }];
   for (let i = 0; i < pastSessions; i++) {
     const date = addDays(firstSession, 7 * i);
     const appointmentId = `ses-${id}-${i + 1}`;
-    appointments.push({ id: appointmentId, kind: 'session', date, time, minutes: sessionMinutes, status: 'done', patientId: id, title: name });
+    appointments.push({ id: appointmentId, kind: 'session', date, time, minutes: sessionMinutes, status: 'done', patientId: id, title: name, ...(i < pastSessions - unpaid ? { paidAt: `${date}T18:00:00.000Z`, paidAmount: 180 } : {}) });
     const [text, evolution] = SAMPLE_NOTES[i % SAMPLE_NOTES.length];
     notes.push({ id: `note-${id}-${i + 1}`, patientId: id, appointmentId, number: i + 1, date, notes: text, evolution, updatedAt: `${date}T18:00:00.000Z` });
   }
@@ -111,9 +111,9 @@ export function buildSeed(): ClinicData {
   const minutes = professional.availability.sessionMinutes;
   const d = today();
   const histories = [
-    patientWithHistory('p1', 'Mariana Lopes', '34', '(71) 90000-0001', 'Ansiedade', 'Crises de ansiedade antes de reuniões e insônia.', 1, '09:00', 14, minutes),
+    patientWithHistory('p1', 'Mariana Lopes', '34', '(71) 90000-0001', 'Ansiedade', 'Crises de ansiedade antes de reuniões e insônia.', 1, '09:00', 14, minutes, 1),
     patientWithHistory('p2', 'Rafael Nunes', '41', '(71) 90000-0002', 'Luto', 'Perdeu o pai há quatro meses e não consegue retomar a rotina.', 3, '16:00', 6, minutes),
-    patientWithHistory('p3', 'Juliana e Bruno', '29', '(71) 90000-0003', 'Relacionamento / Casal', 'Brigas frequentes e dificuldade de conversar sem discutir.', 4, '18:00', 3, minutes),
+    patientWithHistory('p3', 'Juliana e Bruno', '29', '(71) 90000-0003', 'Relacionamento / Casal', 'Brigas frequentes e dificuldade de conversar sem discutir.', 4, '18:00', 3, minutes, 2),
   ];
   const confirmedDate = nextWeekday(addDays(d, 2), 3);
   const pending: TriageRequest[] = [

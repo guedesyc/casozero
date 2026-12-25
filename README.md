@@ -13,7 +13,7 @@ O paciente acessa a página do profissional, conta o que procura tratar e pede u
 | **Banco e login** | Supabase, projeto **"Caso Zero"**, ref `rlxaninumfevbectpbub`. O projeto do Tá Marcado (`hifxnpoobgtxoifdsvtz`) é outro e fica na mesma organização: não mexer nele por engano |
 | **Pagamentos** | Stripe, conta "CasoZero" (separada do Tá Marcado). Produção: Profissional `price_1UV1XqRFq8zWjSshhFu3jAsy`, Clínica `price_1UV1YGRFq8zWjSshNwnFxL1y`, webhook `casozero-producao` em `https://casozero.com.br/api/stripe/webhook`. Testes: "Área restrita de CasoZero" |
 | **E-mails de login** | SMTP da Hostinger, remetente `contato@casozero.com.br`. Modelos em português em `supabase/email-templates/` (colados no Supabase em Authentication → Emails) |
-| **GitHub Pages** | Obsoleto, não usado em produção; o workflow falha a cada push e pode ser removido |
+| **Vigia** | `.github/workflows/vigia.yml` confere o site de hora em hora e, se algo falhar, o GitHub manda um e-mail (ver "Cópia de segurança e avisos") |
 | **CDN da Hostinger** | Se o site travar em "Carregando…" depois de publicar, limpe o cache em hPanel → Desempenho → CDN (já houve arquivo JS guardado cortado) |
 
 ## Como executar
@@ -39,7 +39,9 @@ npm run dev
 6. **Caderneta.** Uma página por sessão (Sessão 1, Sessão 15…), com anotações e uma linha de evolução.
 7. **Evolução.** Linha do tempo de todas as sessões, com busca e "Baixar PDF". Cada abertura, edição e PDF fica no registro de acesso, visto em "Triagem e dados".
 8. **Lembrete ao paciente.** Se o paciente informou o e-mail no pedido (opcional), ou se a profissional cadastrou o e-mail na ficha (Triagem e dados), ele recebe um e-mail cerca de 1h antes da triagem confirmada e de cada sessão marcada. O `pg_cron` do Supabase (job `casozero-lembretes`) chama `/api/notify/reminders` a cada 5 minutos. A função `claim_due_reminders` marca cada atendimento (`reminded_at`) para nunca repetir o envio. O e-mail não traz nada sobre saúde.
-9. **Financeiro** (`/app/financeiro`). Mostra o mês: recebido (atendimentos realizados), a receber (marcados), total e faltas, além da tabela por paciente e das triagens. O valor da sessão é o do paciente (`patients.session_price`, editável no Financeiro e na ficha) ou o padrão da conta. A triagem vale o preço do serviço escolhido ou o padrão da conta. Faltas e cancelamentos não entram.
+   - **Pelo WhatsApp:** a Visão geral lista os atendimentos do próximo dia com agenda (até 3 dias à frente) e abre a mensagem pronta. O envio é da profissional; o app só anota que o lembrete foi aberto (`whatsapp_at`).
+   - **Remarcar uma sessão:** na agenda ou na ficha. A sessão antiga fica cancelada com o novo dia em `moved_to` (é isso que impede a recorrência de lançar aquele dia de novo) e uma nova é criada.
+9. **Financeiro** (`/app/financeiro`). Mostra o mês pela data do atendimento: recebido (marcados como pagos), em aberto (realizados e não pagos), a receber (marcados) e faltas, além da tabela por paciente e das triagens. "Quem falta pagar" junta os atendimentos em aberto de todos os meses. O valor da sessão é o do paciente (`patients.session_price`, editável no Financeiro e na ficha) ou o padrão da conta; a triagem vale o preço do serviço escolhido ou o padrão. Ao marcar como pago, o valor daquele momento fica guardado (`paid_at`, `paid_amount`) e não muda com reajustes. O sinal da triagem confirmado conta como recebido. Cancelamentos não entram; faltas só entram se marcadas como pagas.
 10. **Admin** (`/admin`). Painel da plataforma, só leitura, com código do Google Authenticator. Mostra o funil, as pendências e a tabela das profissionais.
 11. **Prospecção** (`/admin/prospeccao`). Aba do admin, com a mesma proteção. Busca no Google (via Serper, chave `SERPER_API_KEY` no servidor) perfis públicos do Instagram de psicologia, terapia, fisioterapia e educação física por cidade. Monta uma lista equilibrada por região (cotas pelos psicólogos inscritos no CFP) e guarda cada perfil com o status do contato (pendente, enviado, respondeu, descartado). A mensagem é enviada à mão.
 
@@ -77,7 +79,7 @@ Os preços de teste da Stripe ficam como padrão em `src/config/stripe.ts` e só
 
 O esquema completo está em `supabase/schema-saude.sql`. Rode no SQL Editor do projeto "Caso Zero"; o script pode ser executado de novo sem efeito colateral.
 
-- **Tabelas:** `professionals`, `triage_requests`, `patients`, `appointments`, `session_notes`, `note_access_log` (quem abriu, criou, editou ou exportou a caderneta; só se acrescenta), `subscriptions` e `stripe_webhook_events` (Stripe), `platform_admins` (quem acessa o `/admin`; hoje só guedesymc@gmail.com), `prospects` (lista da prospecção; só admin com aal2 lê e escreve). O `/admin` lê tudo pela função `admin_overview`, que exige sessão com código do autenticador (aal2) e devolve dos pacientes só contagens. Acesso livre sem Stripe: linha ativa em `subscriptions` sem `stripe_subscription_id` (aparece como cortesia).
+- **Tabelas:** `professionals`, `triage_requests`, `patients`, `appointments`, `session_notes`, `note_access_log` (quem abriu, criou, editou ou exportou a caderneta; só se acrescenta), `subscriptions` e `stripe_webhook_events` (Stripe), `platform_admins` (quem acessa o `/admin`; hoje só guedesymc@gmail.com), `prospects` (lista da prospecção; só admin com aal2 lê e escreve), `system_jobs` (última vez que lembretes e cópia de segurança rodaram; só o servidor). O `/admin` lê tudo pela função `admin_overview`, que exige sessão com código do autenticador (aal2) e devolve dos pacientes só contagens. Acesso livre sem Stripe: linha ativa em `subscriptions` sem `stripe_subscription_id` (aparece como cortesia).
 - **Acesso:** RLS em todas; cada profissional só lê e grava o que é seu. Permissões (GRANT) explícitas em cada tabela, como o Supabase exige para tabelas novas a partir de 30/10/2026.
 - **Visitante anônimo:** sem acesso a tabelas. A página pública usa só `get_public_profile` (sem e-mail, telefone ou motivo de bloqueio), `get_busy_slots` (horários sem nomes) e `submit_triage_request`. Esta valida horário, janela do dia, bloqueios, antecedência, horizonte e limite de 2 pedidos pendentes por telefone.
 - **Regras no banco:**
@@ -90,6 +92,20 @@ O esquema completo está em `supabase/schema-saude.sql`. Rode no SQL Editor do p
 - **Fotos:** bucket público `perfis` (até 2 MB, JPG/PNG/WebP). Cada profissional grava só na própria pasta, e a imagem antiga é apagada ao trocar.
 
 No app, `src/services/remote.ts` converte os dados e grava só o que mudou, e `src/services/clinic.ts` mantém o mesmo estado e as mesmas operações nos dois modos (Supabase e demonstração). As telas não sabem de onde vêm os dados.
+
+## Cópia de segurança e avisos
+
+**Cópia diária.** O `pg_cron` chama `/api/backup` de hora em hora e `claim_backup` libera uma por dia. A rota lê todas as tabelas, criptografa e manda por e-mail para `BACKUP_EMAIL`. O servidor só tem a chave pública (`BACKUP_PUBLIC_KEY`): ele fecha o arquivo, mas não abre. **Sem a chave privada, nenhuma cópia abre.** Sem essas duas variáveis, a cópia fica desligada.
+
+- **Não entram:** senhas (na restauração cada pessoa cria outra), fotos e formulários de triagem anexados.
+- **Criar as chaves** (pasta fora do projeto): `node scripts/backup.mjs chaves ~/CasoZero-chaves`
+- **Abrir uma cópia:** `node scripts/backup.mjs abrir arquivo.czbackup chave-privada.pem ~/pasta`. Gera `dados.json` e `restaurar.sql`, sem proteção: apague depois.
+- **Restaurar em um projeto novo do Supabase:** rodar `stripe-schema.sql` e `schema-saude.sql`, criar as contas com `node scripts/backup.mjs contas` e rodar `restaurar.sql`. Falta ensaiar em um banco de verdade.
+- **Ao ligar:** incluir a cópia na página de privacidade e apagar da caixa de e-mail as cópias com mais de 90 dias.
+
+**Avisos.** `/api/health` responde só `ok` ou `falha` para banco, e-mail, lembretes e cópia. O workflow "Vigia do CasoZero" confere a página inicial e essa rota de hora em hora; depois de 3 tentativas ruins, a execução falha e o GitHub avisa por e-mail quem criou o agendamento. O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade: se acontecer, reativar na aba Actions.
+
+**Prévia do link.** `/<slug>` mostra nome, profissão, frase e foto ao ser compartilhado (sem foto, `public/previa.png`), refeita a cada 10 minutos.
 
 ## Arquitetura
 
@@ -157,10 +173,11 @@ Antes de divulgar:
 - [ ] **Hostinger:** `SMTP_PASSWORD` (senha da caixa contato@casozero.com.br) e `SUPABASE_SERVICE_ROLE_KEY` nas variáveis de ambiente.
 - [x] **Senha mínima 8** no Supabase (feito em 27/10/2026).
 - [ ] **Site URL** no Supabase: `https://casozero.com.br`, sem `/**`.
-- [ ] **Backups:** o plano grátis do Supabase não tem backup automático e pausa projetos parados. Para guardar prontuário, o plano Pro dá backup diário e proteção contra senhas vazadas.
+- [ ] **Melhorias de 25/12/2026, nesta ordem:** (1) rodar as seções 19 e 20 do `schema-saude.sql` no Supabase; (2) publicar o código; (3) ligar a cópia de segurança (chaves e variáveis). Publicar antes do passo 1 impede salvar a agenda.
+- [ ] **Backups:** o plano grátis do Supabase não tem backup automático e pausa projetos parados. A cópia própria (acima) cobre o banco; o plano Pro dá backup diário e proteção contra senhas vazadas.
 
 Depois:
 - [ ] Resumo diário da agenda e lembrete ao paciente.
 - [ ] Pedidos novos em tempo real (hoje o painel busca ao voltar para a aba).
 - [ ] Testar o webhook de produção no primeiro pagamento real (Stripe → Workbench → Webhooks → `casozero-producao`).
-- [ ] Remover o workflow obsoleto do GitHub Pages (`.github/workflows/deploy-pages.yml`), que falha a cada push.
+- [x] Workflow obsoleto do GitHub Pages removido (as falhas dele atrapalhavam os avisos do vigia).

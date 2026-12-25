@@ -89,10 +89,13 @@ const fromPatientRow = (row: Row): Patient => ({
 const appointmentRow = (a: Appointment, ownerId: string): Row => ({
   id: a.id, professional_id: ownerId, kind: a.kind, date: a.date, time: a.time, minutes: a.minutes, status: a.status,
   request_id: a.requestId ?? null, patient_id: a.patientId ?? null, title: a.title ?? '',
+  whatsapp_at: a.whatsappAt ?? null, moved_to: a.movedTo ?? null, paid_at: a.paidAt ?? null, paid_amount: a.paidAmount ?? null,
 });
 const fromAppointmentRow = (row: Row): Appointment => ({
   id: row.id as string, kind: row.kind as Appointment['kind'], date: row.date as string, time: hhmm(row.time as string)!, minutes: row.minutes as number,
   status: row.status as Appointment['status'], requestId: (row.request_id as string) ?? undefined, patientId: (row.patient_id as string) ?? undefined, title: row.title as string,
+  whatsappAt: (row.whatsapp_at as string) ?? undefined, movedTo: (row.moved_to as string) ?? undefined, paidAt: (row.paid_at as string) ?? undefined,
+  paidAmount: row.paid_amount == null ? undefined : Number(row.paid_amount),
 });
 
 const noteRow = (n: SessionNote, ownerId: string): Row => ({

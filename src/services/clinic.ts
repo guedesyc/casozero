@@ -5,7 +5,7 @@ import { parseMoney, PLANS, PlanId } from '@/config/plans';
 import { buildSeed, buildTeamAppointments, demoAccount, demoProfessional, demoTeam } from '@/mocks/data';
 import { ProfessionId, PROFESSIONS } from '@/config/professions';
 import { AccountSettings, Appointment, AppointmentStatus, OnboardingProgress, Patient, PatientStatus, Professional, Recurrence, SessionNote, TeamAppointment, TeamMember, TriageForm, TriageRequest } from '@/types';
-import { findConflict, RECURRENCE_HORIZON_DAYS, recurringDates } from './scheduling';
+import { findConflict, isPast, RECURRENCE_HORIZON_DAYS, recurringDates } from './scheduling';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -465,6 +465,37 @@ export function addExtraSession(data: ClinicData, patientId: string, date: strin
   const appointment: Appointment = { id: uid(), kind: 'session', date, time, minutes, status: 'scheduled', patientId, title: patient.name };
   data.appointments.push(appointment);
   return { value: appointment };
+}
+
+/**
+ * Muda uma única sessão de dia ou horário; o horário fixo continua igual.
+ * A antiga fica cancelada: é ela que impede a recorrência de lançar de novo aquele dia.
+ */
+export function rescheduleSession(data: ClinicData, appointmentId: string, date: string, time: string): Outcome<Appointment> {
+  const old = data.appointments.find(a => a.id === appointmentId);
+  if (!old || old.kind !== 'session' || old.status !== 'scheduled') return { error: 'Só dá para remarcar uma sessão que ainda está marcada.' };
+  if (old.date === date && old.time === time) return { error: 'Escolha um dia ou horário diferente do atual.' };
+  if (isPast(date, time)) return { error: 'Esse horário já passou. Escolha outro.' };
+  const triageMinutes = data.professional.availability.triageMinutes;
+  const conflict = findConflict(data.professional, [...data.appointments, ...heldSlots(data, '', triageMinutes)], date, time, old.minutes, a => a.id === old.id);
+  if (conflict) return { error: conflict };
+  old.status = 'canceled';
+  old.movedTo = date;
+  const moved: Appointment = { id: uid(), kind: 'session', date, time, minutes: old.minutes, status: 'scheduled', patientId: old.patientId, title: old.title };
+  data.appointments.push(moved);
+  // A fase conta as sessões a partir do início dela: se a sessão cruzou essa data, ajusta o total previsto.
+  const recurrence = data.patients.find(p => p.id === old.patientId)?.recurrence;
+  if (recurrence?.sessions !== undefined) {
+    if (old.date >= recurrence.startDate && date < recurrence.startDate) recurrence.sessions = Math.max(0, recurrence.sessions - 1);
+    if (old.date < recurrence.startDate && date >= recurrence.startDate) recurrence.sessions += 1;
+  }
+  return { value: moved };
+}
+
+/** Registra que o lembrete deste atendimento foi aberto no WhatsApp. */
+export function markWhatsappReminder(data: ClinicData, appointmentId: string) {
+  const appointment = data.appointments.find(a => a.id === appointmentId);
+  if (appointment) appointment.whatsappAt = new Date().toISOString();
 }
 
 export function setAppointmentStatus(data: ClinicData, appointmentId: string, status: AppointmentStatus) {

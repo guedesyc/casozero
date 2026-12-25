@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarPlus, Check, ChevronRight, FileDown, NotebookPen, Repeat, Search } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Check, ChevronRight, FileDown, NotebookPen, Repeat, Search } from 'lucide-react';
 import { formatDayMonth, formatLong, formatShort, formatStamp, today, WEEKDAYS } from '@/lib/dates';
 import { PROFESSIONS } from '@/config/professions';
 import { addExtraSession, changeRecurrence, ClinicData, ensureNote, extendPhase, phaseStatus, saveNote, setAppointmentStatus, setPatientEmail, setPatientStatus, setTriageForm, useClinic } from '@/services/clinic';
@@ -13,6 +13,7 @@ import { Frequency, Patient, PatientStatus, SessionNote } from '@/types';
 import { APPOINTMENT_LABELS, Badge, Block, FormError, initials, PageTitle, PATIENT_LABELS } from './shell';
 import { Dialog } from './requests';
 import { SessionPriceInput } from './finance';
+import { PaidToggle, RescheduleDialog } from './session-actions';
 
 type Update = ReturnType<typeof useClinic>['update'];
 const recurrenceText = (p: Patient) => p.recurrence ? `${WEEKDAYS[p.recurrence.weekday]}, ${p.recurrence.time} · ${p.recurrence.frequency === 'weekly' ? 'semanal' : 'quinzenal'}` : 'Sem horário fixo';
@@ -43,6 +44,7 @@ export function PatientDetail({ id, sessionId, data, update }: { id?: string; se
   const [tab, setTab] = useState<'caderneta' | 'evolucao' | 'agenda' | 'dados'>('caderneta');
   const [openNote, setOpenNote] = useState<string | undefined>(sessionId);
   const [dialog, setDialog] = useState<'none' | 'recurrence' | 'extra' | 'extend'>('none');
+  const [moving, setMoving] = useState<string>();
   const [statusError, setStatusError] = useState('');
   useEffect(() => { if (sessionId) { setOpenNote(sessionId); setTab('caderneta'); } }, [sessionId]);
   // Cada abertura da caderneta ou da evolução fica no registro de acesso.
@@ -65,6 +67,8 @@ export function PatientDetail({ id, sessionId, data, update }: { id?: string; se
   // Sessões que já aconteceram e ainda não têm página na caderneta.
   const awaiting = appointments.filter(a => a.kind === 'session' && (a.status === 'done' || a.status === 'scheduled') && isPast(a.date, a.time) && !data.notes.some(n => n.appointmentId === a.id));
 
+  const movingSession = appointments.find(a => a.id === moving);
+
   const createNote = (appointmentId: string) => { const note = update(d => ensureNote(d, appointmentId)); if (note) { setOpenNote(note.id); setTab('caderneta'); } };
 
   return <section className="page detail">
@@ -75,7 +79,7 @@ export function PatientDetail({ id, sessionId, data, update }: { id?: string; se
     <FormError message={statusError} />
     <div className="patient-summary">
       <div><span>Horário fixo</span><strong>{recurrenceText(patient)}</strong>{patient.status === 'active' && <button className="text-link" onClick={() => setDialog('recurrence')}><Repeat size={13} /> Alterar</button>}</div>
-      <div><span>Próxima {noun}</span><strong>{next ? `${formatDayMonth(next.date)}, ${next.time}` : '—'}</strong>{patient.status === 'active' && <button className="text-link" onClick={() => setDialog('extra')}><CalendarPlus size={13} /> Marcar avulsa</button>}</div>
+      <div><span>Próxima {noun}</span><strong>{next ? `${formatDayMonth(next.date)}, ${next.time}` : '—'}</strong>{next && <button className="text-link" onClick={() => setMoving(next.id)}><CalendarClock size={13} /> Remarcar</button>}{patient.status === 'active' && <button className="text-link" onClick={() => setDialog('extra')}><CalendarPlus size={13} /> Marcar avulsa</button>}</div>
       <div><span>Realizadas</span><strong>{done}</strong></div>
       <div><span>Faltas</span><strong>{missed}</strong></div>
     </div>
@@ -97,11 +101,12 @@ export function PatientDetail({ id, sessionId, data, update }: { id?: string; se
         return <div className={`appt-row ${a.status}`} key={a.id}>
           <div className="appt-time"><strong>{formatDayMonth(a.date)}</strong><small>{a.time}</small></div>
           <span className="appt-who"><span><strong>{a.kind === 'triage' ? 'Triagem' : note ? `${noun[0].toUpperCase()}${noun.slice(1)} ${note.number}` : `${noun[0].toUpperCase()}${noun.slice(1)}`}</strong><small>{a.minutes} min</small></span></span>
-          {a.status === 'scheduled' && past ? <Badge tone="warn">Registrar</Badge> : <Badge tone={a.status}>{APPOINTMENT_LABELS[a.status]}</Badge>}
+          {a.status === 'scheduled' && past ? <Badge tone="warn">Registrar</Badge> : <Badge tone={a.status}>{a.movedTo ? `Remarcada para ${formatDayMonth(a.movedTo)}` : APPOINTMENT_LABELS[a.status]}</Badge>}
           <div className="appt-actions">
+            <PaidToggle appointment={a} data={data} update={update} />
             {a.kind === 'session' && note && <button className="secondary small" onClick={() => { setOpenNote(note.id); setTab('caderneta'); }}><NotebookPen size={14} /> Abrir</button>}
             {a.kind === 'session' && !note && past && a.status !== 'missed' && a.status !== 'canceled' && <button className="secondary small" onClick={() => createNote(a.id)}><NotebookPen size={14} /> Anotar</button>}
-            {a.kind === 'session' && a.status === 'scheduled' && <select aria-label="Situação" value="" onChange={e => update(d => setAppointmentStatus(d, a.id, e.target.value as 'done' | 'missed' | 'canceled'))}><option value="" disabled>Marcar…</option>{past && <option value="done">Realizada</option>}{past && <option value="missed">Falta</option>}<option value="canceled">Cancelada</option></select>}
+            {a.kind === 'session' && a.status === 'scheduled' && <select aria-label="Situação" value="" onChange={e => { const value = e.target.value; if (value === 'move') setMoving(a.id); else update(d => setAppointmentStatus(d, a.id, value as 'done' | 'missed' | 'canceled')); }}><option value="" disabled>Marcar…</option>{past && <option value="done">Realizada</option>}{past && <option value="missed">Falta</option>}<option value="move">Remarcar…</option><option value="canceled">Cancelada</option></select>}
           </div>
         </div>;
       }) : <p className="muted">Nenhuma {noun} registrada.</p>}
@@ -116,6 +121,7 @@ export function PatientDetail({ id, sessionId, data, update }: { id?: string; se
       <AccessHistory patientId={patient.id} />
     </div>}
 
+    {movingSession && <RescheduleDialog appointment={movingSession} data={data} update={update} close={() => setMoving(undefined)} />}
     {dialog === 'recurrence' && <RecurrenceDialog patient={patient} update={update} close={() => setDialog('none')} />}
     {dialog === 'extra' && <ExtraDialog patient={patient} update={update} close={() => setDialog('none')} />}
     {dialog === 'extend' && <ExtendDialog patient={patient} update={update} close={() => setDialog('none')} />}

@@ -396,3 +396,23 @@ html[data-theme="dark"] .admin-tabs a.on{background:#e1e1e1;color:#141414}
 html[data-theme="dark"] .prospect-select,html[data-theme="dark"] .prospect-message{background:#141414;color:#e1e1e1;border-color:#333}
 html[data-theme="dark"] .prospect-signal{background:#203828;color:#a7d2b8}
 @media(max-width:900px){.admin-tabs{margin-left:8px}.prospect-region>b{width:auto}}
+
+/* Pagamento, lembretes e quem falta pagar */
+.paid-toggle{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:600;line-height:1;padding:8px 9px;white-space:nowrap;cursor:pointer}
+.paid-toggle.paid{background:#e4eee6;border-color:transparent;color:#2b6739}
+span.paid-toggle{cursor:default}
+.appt-row.reminder-row{grid-template-columns:62px minmax(0,1fr) auto}
+.block>p.muted+.reminder-row,.block>p.muted+.debt-row{margin-top:10px}
+.debt-row{border-top:1px solid var(--line);padding:12px 0}
+.debt-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center}
+.debt-head small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.debt-lines{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:13px}
+.debt-lines span{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:700px){
+  .appt-row.reminder-row{grid-template-columns:52px minmax(0,1fr)}
+  .finance .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .finance .metric{padding:16px 14px!important}
+  .finance .metric strong{font-size:22px!important}
+  .debt-head{grid-template-columns:minmax(0,1fr) auto}
+  .debt-head .appt-actions{grid-column:1 / -1;justify-content:flex-start}
+}

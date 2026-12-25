@@ -890,3 +890,56 @@ drop policy if exists prospects_admin on public.prospects;
 create policy prospects_admin on public.prospects for all to authenticated
   using (public.is_platform_admin() and coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
   with check (public.is_platform_admin() and coalesce(auth.jwt() ->> 'aal', '') = 'aal2');
+
+-- ---------------------------------------------------------------------
+-- 19. Lembrete no WhatsApp, sessão remarcada e pagamento por atendimento.
+--     RODAR ANTES de publicar o código que usa estas colunas (o código
+--     antigo continua funcionando com elas).
+-- ---------------------------------------------------------------------
+alter table public.appointments add column if not exists whatsapp_at timestamptz;
+alter table public.appointments add column if not exists moved_to date;
+alter table public.appointments add column if not exists paid_amount numeric(10,2) check (paid_amount is null or paid_amount between 0 and 100000);
+-- Até aqui o Financeiro contava todo atendimento realizado como recebido: os
+-- antigos entram como pagos, uma única vez, para ninguém aparecer devendo.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'appointments' and column_name = 'paid_at') then
+    alter table public.appointments add column paid_at timestamptz;
+    update public.appointments set paid_at = starts_at at time zone 'America/Sao_Paulo' where status = 'done';
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 20. Tarefas automáticas (lembretes e cópia de segurança): quando rodaram
+--     pela última vez. /api/health usa para avisar se algo parou. Só o servidor acessa.
+-- ---------------------------------------------------------------------
+create table if not exists public.system_jobs (
+  name          text primary key check (name in ('lembretes', 'backup')),
+  last_started  timestamptz,
+  last_ok       timestamptz,
+  last_error    text,
+  last_error_at timestamptz
+);
+alter table public.system_jobs enable row level security;
+revoke all on public.system_jobs from anon, authenticated;
+grant all on public.system_jobs to service_role;
+insert into public.system_jobs (name) values ('lembretes'), ('backup') on conflict (name) do nothing;
+
+-- Libera uma cópia por dia; depois de uma falha, nova tentativa na hora seguinte.
+create or replace function public.claim_backup()
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update public.system_jobs set last_started = now()
+   where name = 'backup'
+     and (last_ok is null or last_ok < now() - interval '23 hours')
+     and (last_started is null or last_started < now() - interval '50 minutes');
+  return found;
+end $$;
+revoke all on function public.claim_backup() from public, anon, authenticated;
+grant execute on function public.claim_backup() to service_role;
+
+select cron.unschedule('casozero-backup') where exists (select 1 from cron.job where jobname = 'casozero-backup');
+select cron.schedule('casozero-backup', '10 * * * *', $cron$
+  select net.http_post(url := 'https://casozero.com.br/api/backup', headers := '{"Content-Type": "application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 60000);
+$cron$);
+
+select 'MELHORIAS_OK' as info;

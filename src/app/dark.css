@@ -384,3 +384,12 @@ html[data-theme="dark"] .onboard-card{background:#141414}
 html[data-theme="dark"] .onboard-check{background:#141414}
 html[data-theme="dark"] .onboard-steps li.done .onboard-check{color:#141414}
 html[data-theme="dark"] .theme-float{box-shadow:0 6px 20px #0009}
+html[data-theme="dark"] .admin-tabs a.on{background:#e1e1e1;color:#141414}
+html[data-theme="dark"] .prospect-select{background:#141414}
+html[data-theme="dark"] .prospect-signal{background:#1a311e;color:#a3d7b1}
+html[data-theme="dark"] .prospect-table tr.prospect-enviado td:first-child{box-shadow:inset 3px 0 #0009}
+html[data-theme="dark"] .prospect-table tr.prospect-respondeu td:first-child{box-shadow:inset 3px 0 #0009}
+html[data-theme="dark"] html[data-theme="dark"] .admin-tabs a.on{background:#2e2e2e;color:#dedede}
+html[data-theme="dark"] html[data-theme="dark"] .prospect-select,html[data-theme="dark"] html[data-theme="dark"] .prospect-message{background:#dedede;color:#2e2e2e;border-color:#c4c4c4}
+html[data-theme="dark"] html[data-theme="dark"] .prospect-signal{background:#bbd8c5;color:#a7d2b8}
+html[data-theme="dark"] .paid-toggle.paid{background:#1e3022;color:#a8d1b2}

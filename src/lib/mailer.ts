@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
+export { SITE } from './site';
 
 /** Só no servidor: e-mails do CasoZero pelo SMTP da Hostinger (contato@casozero.com.br). */
-export const SITE = 'https://casozero.com.br';
 const user = () => process.env.SMTP_USER ?? 'contato@casozero.com.br';
 
 export function serverConfigured() {
@@ -11,10 +11,10 @@ export function serverConfigured() {
 
 export const serviceClient = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 
-export async function sendMail(to: string, subject: string, text: string, html: string) {
+export async function sendMail(to: string, subject: string, text: string, html: string, attachments?: { filename: string; content: Buffer }[]) {
   const port = Number(process.env.SMTP_PORT ?? 465);
   const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST ?? 'smtp.hostinger.com', port, secure: port === 465, auth: { user: user(), pass: process.env.SMTP_PASSWORD } });
-  await transport.sendMail({ from: `CasoZero <${user()}>`, to, subject, text, html });
+  await transport.sendMail({ from: `CasoZero <${user()}>`, to, subject, text, html, attachments });
 }
 
 export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

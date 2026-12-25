@@ -168,6 +168,13 @@ export interface Appointment {
   patientId?: string;
   /** Nome exibido na agenda (paciente ou solicitante). */
   title: string;
+  /** Quando a profissional abriu o lembrete no WhatsApp (o envio é dela; o app não confirma). */
+  whatsappAt?: string;
+  /** Sessão remarcada: esta fica como cancelada e guarda o novo dia. */
+  movedTo?: string;
+  /** Quando foi marcada como paga, e o valor daquele momento. */
+  paidAt?: string;
+  paidAmount?: number;
 }
 
 /** Registro da caderneta: uma página por sessão. */
