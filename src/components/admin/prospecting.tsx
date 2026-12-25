@@ -4,7 +4,7 @@ import { Copy, Download, ExternalLink, MessageCircle, RefreshCw, Search, Upload 
 import { supabase } from '@/lib/supabase';
 import { FormError } from '@/components/panel/shell';
 import {
-  PROSPECT_PROFESSIONS, PROSPECT_PROFESSION_IDS, PROSPECT_REGIONS, Prospect, ProspectProfessionId, ProspectStatus, WhatsappRule, cityTargets,
+  MAX_FOLLOWERS, PROSPECT_PROFESSIONS, PROSPECT_PROFESSION_IDS, PROSPECT_REGIONS, Prospect, ProspectProfessionId, ProspectStatus, WhatsappRule, cityTargets,
 } from '@/config/prospeccao';
 
 const MESSAGE_KEY = 'casozero-prospect-message';
@@ -188,7 +188,7 @@ export function Prospecting() {
     <div className="page-title"><div>
       <p className="eyebrow">{supabase ? 'Só admin' : 'Modo demonstração (lista salva neste navegador)'}</p>
       <h1>Prospecção pelo Instagram</h1>
-      <p>Perfis públicos de psicologia, terapia, fisioterapia e educação física por cidade. A mensagem você manda à mão.</p>
+      <p>Perfis públicos de psicologia, terapia, fisioterapia e educação física por cidade, sempre com menos de {MAX_FOLLOWERS.toLocaleString('pt-BR')} seguidores. A mensagem você manda à mão.</p>
     </div><div className="title-actions"><button className="secondary small" onClick={() => void reload()}><RefreshCw size={14} /> Atualizar</button></div></div>
     <FormError message={error} />
 

@@ -1,4 +1,4 @@
-import { PROSPECT_PROFESSIONS, Prospect, ProspectProfessionId, WhatsappRule, professionTargets } from '@/config/prospeccao';
+import { MAX_FOLLOWERS, PROSPECT_PROFESSIONS, Prospect, ProspectProfessionId, WhatsappRule, professionTargets } from '@/config/prospeccao';
 
 /**
  * Busca de perfis do Instagram pelo Google (via Serper, serper.dev), filtrando por
@@ -89,12 +89,30 @@ function phoneFrom(text: string) {
 }
 
 /**
+ * Seguidores que o Google mostra no resultado ("963 followers", "4.900 seguidores",
+ * "Mais de 12,5 mil seguidores", "1.2M followers"). null quando não aparece.
+ */
+export function followersOf(r: SerperItem): number | null {
+  for (const text of [r.displayedLink, r.snippet, r.title]) {
+    const m = (text ?? '').match(/(\d[\d.,]*)\s*(k|mil|mi|m|milhão|milhões)?\s*\+?\s*(?:de\s+)?(?:seguidores|followers)/i);
+    if (!m) continue;
+    const unit = m[2]?.toLowerCase();
+    if (!unit) return Number(m[1].replace(/\D/g, ''));
+    return Math.round(Number(m[1].replace(',', '.')) * (unit === 'k' || unit === 'mil' ? 1e3 : 1e6));
+  }
+  return null;
+}
+
+/**
  * Diz se um resultado do Google passa nos filtros. Se a consulta pedia "wa.me" ou "whatsapp"
  * e o resultado é um perfil, o Google achou o termo na página, mesmo que o trecho cortado não mostre.
  */
 export function evaluate(r: SerperItem, cities: string[], professions: ProspectProfessionId[], rule: WhatsappRule, query = ''): Found | null {
   const username = userFromResult(r);
   if (!username) return null;
+  // Sem o número à vista não dá para garantir o limite: o perfil fica de fora.
+  const followers = followersOf(r);
+  if (followers === null || !(followers < MAX_FOLLOWERS)) return null;
   const profile = isProfile(r);
   const text = `${r.title ?? ''} ${r.snippet ?? ''}`;
   const t = noAccent(text);

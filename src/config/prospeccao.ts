@@ -51,6 +51,9 @@ export function professionTargets(quota: number, professions: ProspectProfession
   return Object.fromEntries(rows.map(r => [r.p, r.n])) as Record<ProspectProfessionId, number>;
 }
 
+/** Só entram na lista perfis com menos seguidores do que isto. */
+export const MAX_FOLLOWERS = 5000;
+
 export type ProspectStatus = 'pendente' | 'enviado' | 'respondeu' | 'descartado';
 export type WhatsappRule = 'whatsapp' | 'qualquer' | 'nao';
 
